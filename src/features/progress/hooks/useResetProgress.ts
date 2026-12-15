@@ -20,6 +20,8 @@ export function useResetProgress(userId: string | undefined) {
       await resetAllProgressForUser(userId)
     },
     onSuccess: async () => {
+      // Drop cached session plans outright (they are never refetched on their own).
+      queryClient.removeQueries({ queryKey: ['session'] })
       await queryClient.invalidateQueries()
       clearStudySession()
       resetDailyProgress()

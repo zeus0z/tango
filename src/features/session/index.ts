@@ -27,3 +27,13 @@ export {
 } from './utils/buildSession'
 export type { TeachingItem } from './utils/buildSession'
 export { persistReview, fetchCardProgress } from './utils/persistReview'
+export {
+  saveLesson,
+  buildLessonWrites,
+  prepareLessonWrites,
+  writeLesson,
+  discardLessonLogs,
+} from './utils/saveLesson'
+export type { LessonAnswer } from './utils/saveLesson'
+export { useAutoAdvance, AUTO_ADVANCE_DELAY_MS } from './hooks/useAutoAdvance'
+export { useLessonExitGuard } from './hooks/useLessonExitGuard'

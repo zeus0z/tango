@@ -13,6 +13,7 @@ import {
   buildInfiniteReviewQueue,
   buildLearnTeachingQueue,
   fetchLearntScriptCounts,
+  isLegacyAbandonedPartial,
   resetAbandonedGroupIfAny,
 } from './buildSession'
 
@@ -90,16 +91,43 @@ describe('resetAbandonedGroupIfAny', () => {
 
     const fromMock = vi.mocked(supabase.from).mock
     const tables = fromMock.calls.map((c) => c[0])
-    expect(tables).toEqual(['cards', 'user_card_progress', 'user_card_progress', 'review_logs'])
+    // Sequential: logs first, then progress.
+    expect(tables).toEqual(['cards', 'user_card_progress', 'review_logs', 'user_card_progress'])
 
-    const progressDeleteBuilder = fromMock.results[2].value as { in: ReturnType<typeof vi.fn> }
-    const logsDeleteBuilder = fromMock.results[3].value as { in: ReturnType<typeof vi.fn> }
+    const logsDeleteBuilder = fromMock.results[2].value as { in: ReturnType<typeof vi.fn> }
+    const progressDeleteBuilder = fromMock.results[3].value as { in: ReturnType<typeof vi.fn> }
     expect(progressDeleteBuilder.in.mock.calls[0][1]).toEqual(
       expect.arrayContaining(['k-ka', 'k-ki', 'g-ga']),
     )
     expect(logsDeleteBuilder.in.mock.calls[0][1]).toEqual(
       expect.arrayContaining(['k-ka', 'k-ki', 'g-ga']),
     )
+  })
+
+  it('does NOT wipe a previously completed group that gained a base card via a seed', async () => {
+    // k-group now has 5 bases + a newly seeded 6th; 5 are seen with many reps.
+    const seeded = [...allCards, cardFixture('k-xx', 'ゐ', 'k-group', 11)]
+    hoisted.results.cards = { data: seeded, error: null }
+    hoisted.results.user_card_progress = {
+      data: [
+        ...vowelSeen,
+        ...['k-ka', 'k-ki', 'k-ku', 'k-ke', 'k-ko'].map((card_id) => ({ card_id, reps: 10 })),
+      ],
+      error: null,
+    }
+    await resetAbandonedGroupIfAny('user-1')
+    const tables = vi.mocked(supabase.from).mock.calls.map((c) => c[0])
+    expect(tables).toEqual(['cards', 'user_card_progress']) // no delete attempted
+  })
+
+  it('does not wipe a partial group once half or more of it is seen', async () => {
+    hoisted.results.cards = { data: allCards, error: null }
+    hoisted.results.user_card_progress = {
+      data: [...vowelSeen, ...['k-ka', 'k-ki', 'k-ku'].map((card_id) => ({ card_id, reps: 1 }))],
+      error: null,
+    }
+    await resetAbandonedGroupIfAny('user-1')
+    expect(vi.mocked(supabase.from).mock.calls.map((c) => c[0])).toEqual(['cards', 'user_card_progress'])
   })
 
   it('propagates a delete error', async () => {
@@ -218,5 +246,21 @@ describe('fetchLearntScriptCounts', () => {
   it('throws when the progress query errors', async () => {
     hoisted.results.user_card_progress = { data: null, error: { message: 'nope' } }
     await expect(fetchLearntScriptCounts('user-1')).rejects.toThrow('nope')
+  })
+})
+
+describe('isLegacyAbandonedPartial', () => {
+  it('matches a small minority of low-rep bases', () => {
+    expect(isLegacyAbandonedPartial(5, [1, 2])).toBe(true)
+    expect(isLegacyAbandonedPartial(5, [2])).toBe(true)
+  })
+  it('rejects half or more seen', () => {
+    expect(isLegacyAbandonedPartial(5, [1, 1, 1])).toBe(false)
+    expect(isLegacyAbandonedPartial(2, [1])).toBe(false)
+    expect(isLegacyAbandonedPartial(1, [1])).toBe(false)
+  })
+  it('rejects groups with any well-practised card, or nothing seen', () => {
+    expect(isLegacyAbandonedPartial(6, [1, 3])).toBe(false)
+    expect(isLegacyAbandonedPartial(5, [])).toBe(false)
   })
 })

@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CardTypeB } from '@/features/cards'
 import { NextButton } from './NextButton'
+import { useAutoAdvance } from '../hooks/useAutoAdvance'
 import type { Card } from '@/types'
 import { t } from '@/lib/constants/strings'
 
@@ -65,7 +66,7 @@ export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewPr
   const handleAnswer = useCallback(
     (correct: boolean) => {
       if (!currentCard) return
-      // Feedback stays on screen until the user taps "Next".
+      // Wrong: feedback stays until the user taps "Next". Correct: auto-advances.
       setPendingWrong(!correct)
       setShowNextButton(true)
     },
@@ -95,6 +96,10 @@ export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewPr
       advance()
     }
   }, [nextDisabled, pendingWrong, currentIndex, advance])
+
+  // Correct answer: show the green feedback briefly, then advance on its own.
+  // Wrong answers wait for the Next tap.
+  useAutoAdvance(showNextButton && !pendingWrong, handleNext)
 
   if (!currentCard) return null
 

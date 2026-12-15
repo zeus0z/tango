@@ -83,7 +83,15 @@ export function useTeachingPlanQuery({ userId, enabled = true }: UseTeachingPlan
     queryKey: ['session', 'teaching-plan', userId],
     queryFn: () => buildLearnTeachingQueue(userId),
     enabled: enabled && !!userId,
-    staleTime: 0,
+    // The plan is a snapshot for ONE lesson. It must never refetch under a
+    // mounted lesson (focus / reconnect / mount): that could swap it for an
+    // error or empty screen and destroy the in-memory answers. gcTime 0 drops
+    // it when the session page unmounts so the next visit builds a fresh plan.
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   })
 }
 

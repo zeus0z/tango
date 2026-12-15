@@ -85,6 +85,8 @@ create policy "Users can insert own progress"
   on user_card_progress for insert with check (auth.uid() = user_id);
 create policy "Users can update own progress"
   on user_card_progress for update using (auth.uid() = user_id);
+create policy "Users can delete own progress"   -- migration 20260630000000
+  on user_card_progress for delete using (auth.uid() = user_id);
 
 -- review_logs
 alter table review_logs enable row level security;
@@ -92,6 +94,8 @@ create policy "Users can insert own logs"
   on review_logs for insert with check (auth.uid() = user_id);
 create policy "Users can read own logs"
   on review_logs for select using (auth.uid() = user_id);
+create policy "Users can delete own logs"       -- migration 20260630000000
+  on review_logs for delete using (auth.uid() = user_id);
 
 -- cards (public read, no auth needed)
 alter table cards enable row level security;
@@ -196,3 +200,5 @@ Do not build these yet. When ready, create under `supabase/functions/`.
 - **Mastery mapping** (PER-15, reused by PER-16): not a DB column — derived client-side in `src/features/home/hooks/useHomeData.ts` `fsrsStateToMastery`. Rule: `state === 'Review'` AND `stability >= 21` days → `Mastered`; otherwise the FSRS state name maps 1:1 (`New` → `Unseen`, `Learning` stays, `Review` stays).
 - **Reads** (PER-15/16): TanStack Query hooks wrap thin service files. Service files at `src/features/{home,progress}/services/<name>.service.ts` import the Supabase singleton from `src/lib/supabase.ts`. Joins (e.g. `user_card_progress → cards(character)`) normalise the array-vs-object shape with an explicit cast.
 - **Linter hardening** (2026-06-19): `supabase/migrations/20260619000000_harden_handle_new_user.sql` fixes the Supabase database linter's `function_search_path_mutable` and `anon`/`authenticated_security_definer_function_executable` warnings on `handle_new_user`. The linter's third warning, `auth_leaked_password_protection`, is a Dashboard-only toggle (Authentication → Providers → Email → "Prevent use of leaked passwords") and requires the **Pro plan** — not fixable via migration while on the free tier (see `docs/STACK.md`).
+- **DELETE policies + reset no-op guard** (2026-12-15): the init migration enabled RLS with no DELETE policy, so `resetAllProgressForUser` (and `resetAbandonedGroupIfAny`) deleted 0 rows with no error — "Redefinir todo o progresso" silently did nothing. Fixed by `supabase/migrations/20260630000000_add_delete_policies.sql` (own-row DELETE policies on `user_card_progress` and `review_logs`). `resetAllProgressForUser` deletes with `.select('id')`; if nothing came back it counts the rows still present and throws only if some remain (an already-empty account, e.g. reset from a second tab, is a success), so the UI shows a failure instead of fake success.
+- **Lesson = atomic save** (2026-12-15): Learn mode no longer writes per card. `TeachingSessionView` buffers answers in memory; when the lesson ends `saveLesson` (`src/features/session/utils/saveLesson.ts`) writes everything in two batch requests, computed ONCE: `prepareLessonWrites` snapshots existing progress and chains the answers a single time, and the resulting `{progressRows, logRows}` payload is re-sent verbatim on every retry (`writeLesson`), so a retry after a write that landed server-side but errored on the client never double-applies reps/stability/due. (1) `review_logs` upsert with client-generated UUIDs (`ignoreDuplicates`, so a retry never duplicates logs), then (2) `user_card_progress` upsert of the final chained FSRS state per card. Progress is written LAST because a group is "complete" once every base card has a progress row — a failed save can never mark a half-saved group learnt. Abandoning a lesson writes nothing. If the user leaves from the save-error screen, the lesson's log ids are best-effort deleted (`discardLessonLogs`, errors ignored) so no history remains for an uncompleted lesson. `resetAbandonedGroupIfAny` is kept only for partial data created by older app versions, and now wipes a partial group ONLY when fewer than half of its base cards have progress AND every seen base card has <= 2 reps (`isLegacyAbandonedPartial`) — this keeps a completed group that later gained a seeded base card (>= half seen, many reps) safe. Deletes run sequentially, logs then progress, with error checks. The `['session','teaching-plan']` query is a one-lesson snapshot (`staleTime: Infinity`, no refetch on focus/reconnect/mount, `gcTime: 0`); `SessionPage` freezes the first plan so an error/empty refetch can never replace a mounted lesson; the cache entry is removed after a save and on reset.

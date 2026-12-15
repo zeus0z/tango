@@ -52,10 +52,34 @@ interface GroupCheck {
    * introduce-pair step attached to their base).
    */
   affectedCardIds: string[]
+  /**
+   * Only meaningful when status === 'partial'. True when the partial state
+   * looks like a lesson abandoned by the OLD per-answer-saving flow (see
+   * isLegacyAbandonedPartial) and is therefore safe to wipe.
+   */
+  legacyAbandoned: boolean
   /** cardId → reps, reused by buildLearnTeachingQueue to avoid re-querying. */
   progressMap: Map<string, number>
   /** Full card list, reused by buildLearnTeachingQueue to avoid a second `cards` round-trip. */
   allCards: Card[]
+}
+
+/**
+ * Rule for wiping a partially-seen group (legacy data only — lessons now save
+ * atomically, so new partial groups cannot appear):
+ *   wipe only if FEWER THAN HALF of the group's base cards have a progress row
+ *   AND none of those rows has more than 2 reps.
+ * Why: the dangerous false positive is a group the user COMPLETED that later
+ * gained a base card via a seed (e.g. 5/6 seen). That is always >= half seen
+ * for a one-card addition, and its cards carry many reps from the lesson's
+ * cumulative drills (first base: >= 10). An abandoned old-flow lesson has just
+ * the first bases introduced: a minority of the group with 1-2 reps each (one
+ * Type A + one Type B drill). Anything outside that shape is left alone — the
+ * lesson then simply re-teaches the group and merges into the existing state.
+ */
+export function isLegacyAbandonedPartial(totalBases: number, seenBaseReps: number[]): boolean {
+  if (seenBaseReps.length === 0) return false
+  return seenBaseReps.length * 2 < totalBases && seenBaseReps.every((reps) => reps <= 2)
 }
 
 /**
@@ -101,7 +125,7 @@ async function findTargetGroup(userId: string): Promise<GroupCheck> {
     if (seenCount === bases.length) continue // fully learned — check the next group
 
     if (seenCount === 0) {
-      return { targetGroup: groupName, status: 'untouched', affectedCardIds: [], progressMap, allCards }
+      return { targetGroup: groupName, status: 'untouched', affectedCardIds: [], legacyAbandoned: false, progressMap, allCards }
     }
 
     // Partial: sweep the group's seen bases + any seen derived cards taught alongside them.
@@ -112,10 +136,14 @@ async function findTargetGroup(userId: string): Promise<GroupCheck> {
         .filter((c) => c.derives_from && baseCharSet.has(c.derives_from) && seenIds.has(c.id))
         .map((c) => c.id),
     ]
-    return { targetGroup: groupName, status: 'partial', affectedCardIds, progressMap, allCards }
+    const legacyAbandoned = isLegacyAbandonedPartial(
+      bases.length,
+      bases.filter((b) => seenIds.has(b.id)).map((b) => progressMap.get(b.id) ?? 0),
+    )
+    return { targetGroup: groupName, status: 'partial', affectedCardIds, legacyAbandoned, progressMap, allCards }
   }
 
-  return { targetGroup: null, status: 'complete', affectedCardIds: [], progressMap, allCards }
+  return { targetGroup: null, status: 'complete', affectedCardIds: [], legacyAbandoned: false, progressMap, allCards }
 }
 
 /**
@@ -130,23 +158,28 @@ async function findTargetGroup(userId: string): Promise<GroupCheck> {
  */
 export async function resetAbandonedGroupIfAny(userId: string): Promise<void> {
   const check = await findTargetGroup(userId)
-  if (check.status !== 'partial' || check.affectedCardIds.length === 0) return
+  if (check.status !== 'partial' || !check.legacyAbandoned || check.affectedCardIds.length === 0) {
+    return
+  }
 
-  const [progressResult, logsResult] = await Promise.all([
-    supabase
-      .from('user_card_progress')
-      .delete()
-      .eq('user_id', userId)
-      .in('card_id', check.affectedCardIds),
-    supabase
-      .from('review_logs')
-      .delete()
-      .eq('user_id', userId)
-      .in('card_id', check.affectedCardIds),
-  ])
+  // Sequential: logs first, then progress. Progress rows are what make a group
+  // count as seen, so if the second step fails the group is still detected and
+  // the wipe is retried on the next Learn visit.
+  const { error: logsError } = await supabase
+    .from('review_logs')
+    .delete()
+    .eq('user_id', userId)
+    .in('card_id', check.affectedCardIds)
+    .select('id')
+  if (logsError) throw logsError
 
-  if (progressResult.error) throw progressResult.error
-  if (logsResult.error) throw logsResult.error
+  const { error: progressError } = await supabase
+    .from('user_card_progress')
+    .delete()
+    .eq('user_id', userId)
+    .in('card_id', check.affectedCardIds)
+    .select('id')
+  if (progressError) throw progressError
 }
 
 // ---------------------------------------------------------------------------

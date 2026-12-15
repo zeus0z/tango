@@ -12,7 +12,7 @@
  * Review modes use the flat card queue (Card[]).
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import PageTransition from '@/components/PageTransition'
 import { useAppStore } from '@/lib/store'
@@ -25,6 +25,7 @@ import {
 } from '@/features/session/hooks/useSessionQueue'
 import { t } from '@/lib/constants/strings'
 import { SessionCardView, InfiniteReviewSessionView } from '@/features/session'
+import type { TeachingItem } from '@/features/session'
 
 export default function SessionPage() {
   const navigate = useNavigate()
@@ -55,6 +56,12 @@ export default function SessionPage() {
     enabled: !!userId && isLearnMode && abandonedGroupChecked,
   })
   const isPlanLoading = isLearnMode ? !abandonedGroupChecked || isPlanFetching : isPlanFetching
+
+  // Freeze the first non-empty plan: once a lesson is mounted, nothing the
+  // query does afterwards (error, empty result, new data) may replace it.
+  const [lessonPlan, setLessonPlan] = useState<TeachingItem[] | null>(null)
+  if (!lessonPlan && teachingPlan && teachingPlan.length > 0) setLessonPlan(teachingPlan)
+  const lessonMounted = isLearnMode && lessonPlan !== null
 
   // ── Review modes: fetch flat card queue ───────────────────────────────────
   const {
@@ -87,12 +94,12 @@ export default function SessionPage() {
   }, [queue, isLearnMode])
 
   const isLoading = isLearnMode
-    ? isPlanLoading
+    ? !lessonMounted && isPlanLoading
     : isInfiniteMode
       ? isInfiniteLoading
       : isQueueLoading
   const isError = isLearnMode
-    ? isPlanError
+    ? !lessonMounted && isPlanError
     : isInfiniteMode
       ? isInfiniteError
       : isQueueError
@@ -151,7 +158,7 @@ export default function SessionPage() {
   // Empty queue state
   // ---------------------------------------------------------------------------
   const isEmpty = isLearnMode
-    ? !teachingPlan || teachingPlan.length === 0
+    ? !lessonMounted && (!teachingPlan || teachingPlan.length === 0)
     : isInfiniteMode
       ? !infiniteQueue || infiniteQueue.length === 0
       : !queue || queue.length === 0
@@ -188,10 +195,10 @@ export default function SessionPage() {
   // ---------------------------------------------------------------------------
   return (
     <PageTransition>
-      {isLearnMode && teachingPlan ? (
+      {isLearnMode && lessonPlan ? (
         <SessionCardView
           mode="learn"
-          teachingPlan={teachingPlan}
+          teachingPlan={lessonPlan}
           userId={userId}
         />
       ) : isInfiniteMode ? (

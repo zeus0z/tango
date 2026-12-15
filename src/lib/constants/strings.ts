@@ -109,6 +109,15 @@ export const t = {
     emptyInfiniteHint: 'Aprenda alguns cartões primeiro e depois volte para praticar.',
     emptyReviewHint: 'Volte mais tarde ou tente um modo diferente.',
     couldNotSaveReview: 'Não foi possível salvar a revisão — verifique sua conexão.',
+    savingLesson: 'Salvando lição…',
+    saveLessonFailedTitle: 'Não foi possível salvar a lição',
+    saveLessonFailedHint: 'Seu progresso desta lição ainda não foi salvo. Verifique sua conexão e tente de novo.',
+    retrySave: 'Tentar de novo',
+    exitLessonTitle: 'Sair da lição?',
+    exitLessonDescription:
+      'Seu progresso nesta lição não será salvo. Você vai precisar começar esta lição do zero.',
+    continueLesson: 'Continuar lição',
+    exitAnyway: 'Sair mesmo assim',
   },
 
   // ── Session summary ───────────────────────────────────────────────────────

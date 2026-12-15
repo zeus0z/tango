@@ -8,19 +8,33 @@
  *  - Legacy card mode (review-all): receives a flat Card[]
  *    and runs the original FSRS-driven loop.
  *
- * FSRS scheduling + Supabase persistence runs on every rating via persistReview.
- * Zustand store updates (dailyProgress) fire for every card interaction.
+ * Review mode: FSRS scheduling + Supabase persistence runs on every rating via persistReview.
+ * Learn mode: a session is ONE lesson (one curriculum group). Answers are buffered
+ * in memory and written in one batch by saveLesson only when the lesson is finished;
+ * leaving mid-lesson (after a confirmation) saves nothing. Zustand daily counters
+ * are bumped only after a successful save.
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { CardTypeA, CardTypeB } from '@/features/cards'
 import { useAppStore } from '@/lib/store'
 import type { Card, SessionMode } from '@/types'
 import type { UIRating } from '@/lib/fsrs'
 import { persistReview, fetchCardProgress } from '../utils/persistReview'
+import {
+  prepareLessonWrites,
+  writeLesson,
+  discardLessonLogs,
+  type LessonAnswer,
+  type LessonWrites,
+} from '../utils/saveLesson'
+import { useAutoAdvance } from '../hooks/useAutoAdvance'
+import { useLessonExitGuard } from '../hooks/useLessonExitGuard'
 import type { TeachingItem } from '../utils/buildSession'
 import { RatingButtons } from './RatingButtons'
 import { t } from '@/lib/constants/strings'
@@ -81,18 +95,24 @@ export function SessionCardView(props: SessionCardViewProps) {
 // ===========================================================================
 
 function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
-  const navigate = useNavigate()
   const [plan, setPlan] = useState<TeachingItem[]>(teachingPlan)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showNextButton, setShowNextButton] = useState(false)
   const [nextDisabled, setNextDisabled] = useState(false)
   const [pendingWrong, setPendingWrong] = useState(false)
   const [direction, setDirection] = useState<1 | -1>(1)
-  const [done, setDone] = useState(false)
+  const [phase, setPhase] = useState<'drilling' | 'saving' | 'error' | 'done'>('drilling')
   const [totalItems, setTotalItems] = useState(teachingPlan.length)
 
-  // Track new characters introduced this session (both bases and derived)
-  const [newLearnedIds, setNewLearnedIds] = useState<Set<string>>(new Set())
+  // In-memory lesson buffer — nothing is written to Supabase until the lesson ends.
+  const answersRef = useRef<LessonAnswer[]>([])
+  // New characters introduced this lesson (both bases and derived)
+  const introducedRef = useRef<Set<string>>(new Set())
+  const savingRef = useRef(false)
+  // Final payload, computed ONCE on the first save attempt and re-sent verbatim
+  // on every retry (never re-chained from a fresh read).
+  const writesRef = useRef<LessonWrites | null>(null)
+  const [requeueCount, setRequeueCount] = useState(0)
 
   const [stats, setStats] = useState<SessionStats>({
     totalReviewed: 0,
@@ -100,10 +120,60 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
     newLearned: 0,
   })
 
+  const queryClient = useQueryClient()
   const incrementReviewed = useAppStore((s) => s.incrementReviewed)
   const incrementLearned = useAppStore((s) => s.incrementLearned)
 
   const currentItem = plan[currentIndex]
+
+  // Warn before leaving while the lesson is unsaved (and something would be lost).
+  // While saving only beforeunload stays on (no dialog / router block mid-request).
+  const { requestExit, dialog: exitDialog, dialogOpen: exitDialogOpen } = useLessonExitGuard(
+    phase !== 'done' && currentIndex > 0,
+    {
+      intercept: phase === 'drilling' || phase === 'error',
+      // Leaving from the error screen: drop any logs that already landed.
+      onLeave: () => {
+        const writes = writesRef.current
+        if (phase !== 'error' || !writes) return
+        void (async () => {
+          // If the save actually landed the logs are kept; refresh the caches.
+          if ((await discardLessonLogs(writes)) === 'landed') {
+            void queryClient.invalidateQueries({ queryKey: ['home'] })
+            void queryClient.invalidateQueries({ queryKey: ['progress'] })
+            void queryClient.invalidateQueries({ queryKey: ['session', 'learnt-counts'] })
+          }
+        })()
+      },
+    },
+  )
+
+  // -------------------------------------------------------------------------
+  // Finish the lesson: save the whole buffer in one go. Retryable.
+  // -------------------------------------------------------------------------
+  const finishLesson = useCallback(async () => {
+    if (savingRef.current) return
+    savingRef.current = true
+    setPhase('saving')
+    try {
+      writesRef.current ??= await prepareLessonWrites(userId, answersRef.current)
+      await writeLesson(writesRef.current)
+      incrementReviewed(answersRef.current.length)
+      incrementLearned(introducedRef.current.size)
+      // Home / Progress maps and learnt counts are cached — refresh them now
+      // that the lesson's cards actually exist in the DB.
+      void queryClient.invalidateQueries({ queryKey: ['home'] })
+      void queryClient.invalidateQueries({ queryKey: ['progress'] })
+      void queryClient.invalidateQueries({ queryKey: ['session', 'learnt-counts'] })
+      // (The teaching-plan query has gcTime: 0, so the next Learn visit builds a fresh plan.)
+      setPhase('done')
+    } catch (err) {
+      console.error('Failed to save lesson:', err)
+      setPhase('error')
+    } finally {
+      savingRef.current = false
+    }
+  }, [userId, incrementReviewed, incrementLearned, queryClient])
 
   // -------------------------------------------------------------------------
   // Advance to the next plan item (declared first so callbacks can reference it)
@@ -113,13 +183,13 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
     setDirection(1)
 
     if (nextIndex >= plan.length) {
-      setDone(true)
+      void finishLesson()
     } else {
       setCurrentIndex(nextIndex)
       setShowNextButton(false)
       setNextDisabled(false)
     }
-  }, [currentIndex, plan.length])
+  }, [currentIndex, plan.length, finishLesson])
 
   // -------------------------------------------------------------------------
   // Handle advance from an introduction screen
@@ -136,24 +206,21 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
       introduced.push(currentItem.derivedCard.id)
     }
 
-    const newIds = new Set(newLearnedIds)
     let addedCount = 0
     for (const id of introduced) {
-      if (!newIds.has(id)) {
-        newIds.add(id)
+      if (!introducedRef.current.has(id)) {
+        introducedRef.current.add(id)
         addedCount++
       }
     }
-    setNewLearnedIds(newIds)
 
     setStats((prev) => ({
       ...prev,
       newLearned: prev.newLearned + addedCount,
     }))
-    for (let i = 0; i < addedCount; i++) incrementLearned()
 
     advanceToNext()
-  }, [currentItem, newLearnedIds, incrementLearned, advanceToNext])
+  }, [currentItem, advanceToNext])
 
   // -------------------------------------------------------------------------
   // Handle answer from a drill card.
@@ -161,36 +228,29 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
   // Learn mode never asks the user to judge difficulty — every correct
   // drill answer auto-rates 'Good', every wrong one auto-rates 'Again'.
   //
-  // PER-39: UI state (stats, pendingWrong, showNextButton) updates immediately
-  // so the Next button appears without waiting for the Supabase round-trips.
-  // Persistence runs in the background; errors surface via toast.
+  // The answer is only BUFFERED here (in memory). It is persisted, together
+  // with the rest of the lesson, by finishLesson.
   // -------------------------------------------------------------------------
   const handleDrillAnswer = useCallback(
     (correct: boolean) => {
       if (!currentItem || currentItem.kind !== 'drill') return
 
-      // Update UI immediately — Next button appears right away.
+      answersRef.current.push({
+        id: crypto.randomUUID(),
+        cardId: currentItem.card.id,
+        rating: correct ? 'Good' : 'Again',
+        at: new Date(),
+      })
+
       setStats((prev) => ({
         ...prev,
         totalReviewed: prev.totalReviewed + 1,
         totalCorrect: prev.totalCorrect + (correct ? 1 : 0),
       }))
-      incrementReviewed()
       setPendingWrong(!correct)
       setShowNextButton(true)
-
-      // Persist in the background — do not block the UI.
-      void (async () => {
-        try {
-          const progress = await fetchCardProgress(userId, currentItem.card.id)
-          await persistReview(userId, currentItem.card.id, correct ? 'Good' : 'Again', progress)
-        } catch (err) {
-          console.error('Failed to persist review:', err)
-          toast.error(t.session.couldNotSaveReview)
-        }
-      })()
     },
-    [currentItem, userId, incrementReviewed],
+    [currentItem],
   )
 
   // -------------------------------------------------------------------------
@@ -210,6 +270,7 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
         return updated
       })
       setTotalItems((n) => n + 1)
+      setRequeueCount((n) => n + 1)
       setPendingWrong(false)
       setDirection(1)
       setShowNextButton(false)
@@ -219,10 +280,49 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
     }
   }, [nextDisabled, pendingWrong, currentIndex, advanceToNext])
 
+  // Correct drill answer: let the green feedback show, then move on by itself.
+  // (Wrong answers keep the feedback up until the user taps Next.)
+  useAutoAdvance(
+    phase === 'drilling' &&
+      showNextButton &&
+      !pendingWrong &&
+      !exitDialogOpen &&
+      currentItem?.kind === 'drill',
+    handleDrillNext,
+  )
+
   // -------------------------------------------------------------------------
-  // Summary
+  // Saving / save failed / summary
   // -------------------------------------------------------------------------
-  if (done || !currentItem) {
+  if (phase === 'saving') {
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <p className="text-muted-foreground text-sm">{t.session.savingLesson}</p>
+      </div>
+    )
+  }
+
+  if (phase === 'error') {
+    return (
+      <div className="flex min-h-svh flex-col items-center justify-center gap-4 px-6">
+        <h1 className="text-xl font-bold text-foreground text-center">
+          {t.session.saveLessonFailedTitle}
+        </h1>
+        <p role="alert" className="text-destructive text-sm text-center">
+          {t.session.saveLessonFailedHint}
+        </p>
+        <Button size="lg" className="w-full min-h-[56px] rounded-2xl font-bold" onClick={() => void finishLesson()}>
+          {t.session.retrySave}
+        </Button>
+        <Button variant="outline" size="lg" className="w-full min-h-[48px] rounded-2xl" onClick={requestExit}>
+          {t.common.exit}
+        </Button>
+        {exitDialog}
+      </div>
+    )
+  }
+
+  if (phase === 'done' || !currentItem) {
     return (
       <SessionSummary
         totalReviewed={stats.totalReviewed}
@@ -239,12 +339,13 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
   // -------------------------------------------------------------------------
   return (
     <div className="flex flex-col w-full min-h-svh">
-      <SessionProgress current={progress} total={totalItems} onExit={() => navigate('/home')} />
+      <SessionProgress current={progress} total={totalItems} onExit={requestExit} />
+      {exitDialog}
 
       <div className="flex flex-col flex-1 items-center justify-start px-4 pt-6 pb-safe-or-6 gap-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={`item-${currentIndex}`}
+            key={`item-${currentIndex}-${requeueCount}`}
             variants={{
               enter: { x: direction * 60, opacity: 0 },
               center: { x: 0, opacity: 1 },

@@ -161,6 +161,43 @@ test.describe('@screenshot learn-drill-feedback', () => {
 })
 
 /**
+ * Lesson exit confirmation + correct-answer auto-advance. A correct drill
+ * answer advances by itself (the Next button disappears without a tap), and
+ * leaving mid-lesson asks for confirmation because nothing is saved.
+ */
+test.describe('@screenshot learn-exit-confirm', () => {
+  test.use({ mockTables: { cards: LEARN_CARDS, user_card_progress: [], review_logs: [] } })
+
+  test('capture lesson exit confirmation dialog', async ({ authedPage }, testInfo) => {
+    await authedPage.goto('/home')
+    await authedPage.waitForLoadState('networkidle')
+    await authedPage.getByRole('button', { name: /^Aprender/ }).click()
+    await authedPage.waitForLoadState('networkidle')
+
+    await authedPage.getByRole('button', { name: /Entendido/ }).click()
+    await expect(authedPage.getByRole('button', { name: 'a', exact: true })).toBeVisible()
+    await authedPage.getByRole('button', { name: 'a', exact: true }).click() // correct
+
+    // Auto-advance: the Next button must go away without being tapped.
+    await expect(authedPage.getByRole('button', { name: /Próximo/ })).toBeHidden({ timeout: 5000 })
+
+    await authedPage.getByRole('button', { name: /Início/ }).click()
+    await authedPage.getByText('Sair da lição?').waitFor()
+    await authedPage.screenshot({
+      path: `screenshots/learn-exit-confirm-${testInfo.project.name}.png`,
+      fullPage: true,
+    })
+
+    // "Continuar lição" keeps the lesson; "Sair mesmo assim" goes home.
+    await authedPage.getByRole('button', { name: 'Continuar lição' }).click()
+    await expect(authedPage.getByText('Sair da lição?')).toHaveCount(0)
+    await authedPage.getByRole('button', { name: /Início/ }).click()
+    await authedPage.getByRole('button', { name: 'Sair mesmo assim' }).click()
+    await expect(authedPage).toHaveURL(/\/home/)
+  })
+})
+
+/**
  * Review mode wrong-answer feedback (PER-31). Correct answers still show
  * Hard/Good/Easy (unchanged); wrong answers now hold their feedback and show
  * "Next →" instead of auto-advancing.
