@@ -20,7 +20,7 @@ export default defineConfig({
   outputDir: './test-results-local',
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  retries: 1,
   reporter: [['list']],
   use: { baseURL: BASE_URL, screenshot: 'only-on-failure' },
   projects: [{ name: 'local-desktop', use: { ...devices['Desktop Chrome'] } }],

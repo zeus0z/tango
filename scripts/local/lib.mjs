@@ -7,17 +7,16 @@
  * Never log keys: status values are returned to callers but never printed here.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-export const APP_PORT = 5173
+export const APP_PORT = Number(process.env.APP_PORT ?? 5173)
 export const APP_URL = `http://localhost:${APP_PORT}`
 export const TEST_EMAIL = 'tango-local@tango.test'
 export const DB_CONTAINER = 'supabase_db_tango'
-/** Minimum seeded hiragana cards expected in `cards` (46 base kana). */
-export const MIN_HIRAGANA_CARDS = 46
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
@@ -116,11 +115,30 @@ export async function testUserClient(env = getStatusEnv()) {
   return { client, userId: data.user.id }
 }
 
-/** Count hiragana cards (cards are readable by anon). */
-export async function countHiragana(env = getStatusEnv()) {
+/** Count all cards (cards are readable by anon). */
+export async function countCards(env = getStatusEnv()) {
   assertLocal(env.API_URL)
   const anon = createClient(env.API_URL, env.ANON_KEY)
-  const { count, error } = await anon.from('cards').select('id', { count: 'exact', head: true }).eq('type', 'hiragana')
+  const { count, error } = await anon.from('cards').select('id', { count: 'exact', head: true })
   if (error) throw error
   return count ?? 0
+}
+
+/**
+ * Compare migration files on disk with what the local DB has applied.
+ * Returns { missing: versions on disk but NOT applied, extra: applied but not on disk }.
+ */
+export function migrationStatus() {
+  const disk = readdirSync(resolve(ROOT, 'supabase/migrations'))
+    .map((f) => f.match(/^(\d+)_.*\.sql$/)?.[1])
+    .filter(Boolean)
+  const applied = []
+  for (const line of supabaseCli(['migration', 'list', '--local']).split(/\r?\n/)) {
+    const m = line.match(/^\s*(\d+)?\s*\|\s*(\d+)?\s*\|/)
+    if (m?.[2]) applied.push(m[2])
+  }
+  return {
+    missing: disk.filter((v) => !applied.includes(v)),
+    extra: applied.filter((v) => !disk.includes(v)),
+  }
 }

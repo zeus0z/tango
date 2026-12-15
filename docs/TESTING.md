@@ -164,9 +164,11 @@ database, before pushing to `dev` (staging).
 | `pnpm check:all` | `check` + mocked e2e (`test:e2e`, port 5179) |
 | `pnpm local` | Docker check, `supabase start` if needed, `migration up --local`, seed cards if missing, writes `.env.local` if missing, ensures the test user, starts Vite on 5173 against the local stack, prints app/Studio/Mailpit URLs |
 | `pnpm local:login` | Prints a one-time magic-link URL for the test user (redirects to `/home`). Optional arg: path, e.g. `pnpm -s local:login /progress` |
-| `pnpm test:local` | Real-database smoke test (`tests/local`, config `playwright.local.config.ts`, port **5180**): magic-link login, Home shows DB data, Learn session renders. Needs the stack running |
+| `pnpm test:local` | Real-database smoke test (`tests/local`, config `playwright.local.config.ts`, port **5180**): magic-link login, Home shows DB data, Learn session renders. Needs the stack running; in WSL set `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`. The first run is slow while Vite warms up its dependency cache (the test warms the server and retries the Learn step) |
 
-`pnpm local` never resets or wipes the database. (`pnpm seed` = `supabase db reset`
+`pnpm local` never resets or wipes the database. It fails with a list if a migration file on disk is not applied locally (applied-but-unknown versions from another branch only warn), and fails if something already listens on 5173 (use `APP_PORT=5175 pnpm local` and `APP_PORT=5175 pnpm local:login`; `config.toml` allows redirects to ports 5173 and 5180 only, so add yours there for local use).
+
+A manual `pnpm dev` uses `.env` / `.env.local` as they are and **may point at the hosted DB**. The local stack is only guaranteed when started through `pnpm local` (which forces the local URL/key) or `pnpm test:local`. (`pnpm seed` = `supabase db reset`
 is destructive: humans only, never on a shared stack.)
 
 ## Test user and login (no Google)

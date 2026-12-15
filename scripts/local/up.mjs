@@ -11,11 +11,11 @@
  * wipe the database (the stack may be shared with other agents).
  */
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
-  ROOT, APP_PORT, APP_URL, TEST_EMAIL, DB_CONTAINER, MIN_HIRAGANA_CARDS,
-  dockerIsUp, supabaseCli, getStatusEnv, adminClient, ensureTestUser, countHiragana,
+  ROOT, APP_PORT, APP_URL, TEST_EMAIL, DB_CONTAINER, migrationStatus,
+  dockerIsUp, supabaseCli, getStatusEnv, adminClient, ensureTestUser, countCards,
 } from './lib.mjs'
 
 const step = (m) => console.log(`\n> ${m}`)
@@ -30,7 +30,10 @@ async function main() {
   try {
     env = getStatusEnv()
     console.log('already running')
-  } catch {
+  } catch (e) {
+    // Only start the stack when the CLI says it is not running; a missing CLI etc. is a real error.
+    const msg = String(e.stderr ?? '') + String(e.message)
+    if (e.code === 'ENOENT' || !/not running|no such container|failed to inspect/i.test(msg)) throw e
     console.log('starting (first run pulls images; this can take a few minutes)')
     supabaseCli(['start'], { inheritStderr: true })
     env = getStatusEnv()
@@ -41,30 +44,34 @@ async function main() {
     console.log(supabaseCli(['migration', 'up', '--local']).trim() || 'ok')
   } catch (e) {
     const msg = String(e.stderr ?? e.message)
-    // The local DB may be shared with another branch that has migrations this one lacks.
+    // Known case on a shared stack: another branch applied migrations this branch lacks.
+    // Tolerated ONLY if every migration file on disk is applied.
     if (!/Remote migration versions not found/.test(msg)) throw new Error(msg.trim())
-    console.log('WARNING: the local DB has migrations that are not in this branch (shared stack, other branch). Skipped; nothing changed.')
+  }
+  const { missing, extra } = migrationStatus()
+  if (missing.length) {
+    throw new Error(`These migration files on disk are NOT applied to the local DB:\n  ${missing.join('\n  ')}\nFix before continuing (e.g. \`pnpm exec supabase migration up --local --include-all\`).`)
+  }
+  if (extra.length) {
+    console.log(`WARNING: local DB has applied migrations not in this branch (other branch on the shared stack): ${extra.join(', ')}. Ignoring.`)
   }
 
-  step('Ensuring seed cards exist')
+  step('Seeding cards (idempotent: on conflict do nothing)')
   const admin = adminClient(env)
-  if ((await countHiragana(env)) >= MIN_HIRAGANA_CARDS) {
-    console.log('cards already seeded')
-  } else {
-    execFileSync('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], {
-      input: readFileSync(resolve(ROOT, 'supabase/seed.sql')),
-      stdio: ['pipe', 'ignore', 'inherit'],
-    })
-    console.log(`seeded (${await countHiragana(env)} hiragana cards)`)
-  }
+  execFileSync('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], {
+    input: readFileSync(resolve(ROOT, 'supabase/seed.sql')),
+    stdio: ['pipe', 'ignore', 'inherit'],
+  })
+  console.log(`${await countCards(env)} cards in DB`)
 
   step('Writing .env.local')
   const envFile = resolve(ROOT, '.env.local')
-  if (existsSync(envFile)) {
-    console.log('.env.local exists, left untouched (the dev server below overrides it with local values anyway)')
-  } else {
-    writeFileSync(envFile, `VITE_SUPABASE_URL=${env.API_URL}\nVITE_SUPABASE_ANON_KEY=${env.ANON_KEY}\n`)
+  try {
+    writeFileSync(envFile, `VITE_SUPABASE_URL=${env.API_URL}\nVITE_SUPABASE_ANON_KEY=${env.ANON_KEY}\n`, { flag: 'wx', mode: 0o600 })
     console.log('written (gitignored)')
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e
+    console.log('.env.local exists, left untouched (the dev server below overrides it with local values anyway)')
   }
 
   step('Ensuring test user')
@@ -84,9 +91,7 @@ async function main() {
   ]
 
   if (await fetch(APP_URL).then(() => true, () => false)) {
-    console.log(urls.join('\n'))
-    console.log(`Something is already serving ${APP_URL}; not starting another dev server.`)
-    return
+    throw new Error(`Something is already listening on ${APP_URL}. It may be a dev server pointing at a different (even hosted) database. Stop it, or use another port: APP_PORT=5175 pnpm local (then APP_PORT=5175 pnpm local:login).`)
   }
   console.log(urls.join('\n'))
   step(`Starting Vite on ${APP_PORT} (Ctrl+C to stop)`)
