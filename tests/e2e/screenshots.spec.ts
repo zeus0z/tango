@@ -1,4 +1,5 @@
-import { test } from './fixtures/auth'
+import type { Locator } from '@playwright/test'
+import { test, expect } from './fixtures/auth'
 
 /**
  * @screenshot — capture each screen across both viewports without running the
@@ -17,6 +18,19 @@ const ROUTES: Array<{ name: string; path: string }> = [
   { name: 'session', path: '/session' },
   { name: 'account', path: '/account' },
 ]
+
+/** Resolves once the element's bounding box is identical on two consecutive polls. */
+async function expectStable(locator: Locator): Promise<void> {
+  let prev = ''
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await locator.boundingBox())
+      const stable = box === prev
+      prev = box
+      return stable
+    })
+    .toBe(true)
+}
 
 test.describe('@screenshot', () => {
   for (const { name, path } of ROUTES) {
@@ -106,8 +120,9 @@ test.describe('@screenshot learn-mnemonic', () => {
     await authedPage.getByRole('button', { name: /^Aprender/ }).click()
     await authedPage.waitForLoadState('networkidle')
 
-    // The intro screen renders the "Como lembrar" block by default.
-    await authedPage.getByText(/Como lembrar/).waitFor()
+    // Mnemonics are temporarily hidden (SHOW_MNEMONICS=false in src/lib/constants/features.ts).
+    await authedPage.getByRole('button', { name: /Entendido/ }).waitFor()
+    await expect(authedPage.getByText(/Como lembrar/)).toHaveCount(0)
     await authedPage.screenshot({
       path: `screenshots/learn-mnemonic-${testInfo.project.name}.png`,
       fullPage: true,
@@ -132,7 +147,9 @@ test.describe('@screenshot learn-drill-feedback', () => {
 
     // Intro screen for あ → drill (Type A: symbol → sound)
     await authedPage.getByRole('button', { name: /Entendido/ }).click()
-    await authedPage.locator('p.font-ja.text-8xl').click() // reveal romaji grid
+    // The romaji grid is visible right after the card loads — no tap to reveal.
+    await expect(authedPage.locator('p.font-ja.text-8xl')).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'ka', exact: true })).toBeVisible()
     await authedPage.getByRole('button', { name: 'ka', exact: true }).click() // wrong (correct is 'a')
 
     await authedPage.getByRole('button', { name: /Próximo/ }).waitFor()
@@ -168,15 +185,13 @@ test.describe('@screenshot review-drill-feedback', () => {
     await authedPage.getByRole('button', { name: /Revisar tudo/ }).click()
     await authedPage.waitForLoadState('networkidle')
 
-    await authedPage.locator('p.text-4xl.font-bold').first().click() // reveal 6 tiles
+    // The 6 options are visible right after the card loads — no tap to reveal.
     const tiles = authedPage.locator('button:has(span[lang="ja"])')
-    const count = await tiles.count()
-    for (let i = 0; i < count; i++) {
-      if ((await tiles.nth(i).innerText()) !== 'あ') {
-        await tiles.nth(i).click() // wrong
-        break
-      }
-    }
+    await expect(tiles).toHaveCount(6)
+    await expect(tiles.first()).toBeVisible()
+    // Wait for the slide-in to settle (position stops changing), then tap a wrong tile.
+    await expectStable(tiles.first())
+    await tiles.filter({ hasNotText: 'あ' }).first().click() // wrong
 
     await authedPage.getByRole('button', { name: /Próximo/ }).waitFor()
     await authedPage.screenshot({

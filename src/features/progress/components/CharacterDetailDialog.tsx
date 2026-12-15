@@ -43,7 +43,7 @@ interface CharacterDetailDialogProps {
 // ---------------------------------------------------------------------------
 
 const MASTERY_PILL: Record<MasteryState, string> = {
-  Unseen: 'bg-muted text-muted-foreground',
+  Unseen: 'bg-muted text-muted-foreground border border-border-strong/40',
   Learning: 'bg-amber-200 text-amber-900',
   Review: 'bg-blue-200 text-blue-900',
   Mastered: 'bg-green-300 text-green-900',

@@ -38,7 +38,7 @@ function Layout({ children, bottomNav, className }: LayoutProps) {
           <nav
             className={cn(
               'fixed bottom-0 left-1/2 w-full max-w-[390px] -translate-x-1/2',
-              'border-t border-border bg-background',
+              'border-t border-border-strong/40 bg-card shadow-lg',
               'pb-safe-bottom',
             )}
           >

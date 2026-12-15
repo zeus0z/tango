@@ -109,7 +109,7 @@ export default function HomePage() {
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
               {(
                 [
-                  { key: 'Unseen', cls: 'bg-muted' },
+                  { key: 'Unseen', cls: 'bg-muted border border-border-strong/40' },
                   { key: 'Learning', cls: 'bg-amber-200' },
                   { key: 'Review', cls: 'bg-blue-200' },
                   { key: 'Mastered', cls: 'bg-green-300' },

@@ -2,15 +2,15 @@
  * IntroduceCharacter — Full-screen character introduction screen.
  *
  * Handles two variants:
- *  - Solo intro (`derived` omitted): shows one character with mnemonic + speaker.
- *  - Compound-lesson (`derived` provided): shows base → derived transformation,
- *    diacritic explanation pulled from DIACRITICS, speaker buttons for both.
+ *  - Solo intro (`derived` omitted): shows one character + romaji + speaker.
+ *  - Compound-lesson (`derived` provided): shows base → derived transformation
+ *    and the diacritic explanation pulled from DIACRITICS, with speaker buttons.
  *
- * Mnemonic is embedded INSIDE the character card (PER-37):
- *  - Mobile (default): character + mnemonic stacked vertically, separated by a divider.
- *  - Desktop (md:): character left, mnemonic right, separated by a vertical divider.
+ * The mnemonic block ("Como lembrar:") is temporarily hidden via SHOW_MNEMONICS
+ * (src/lib/constants/features.ts). When on: mobile stacks character + mnemonic
+ * with a divider; desktop (md:) puts them side by side.
  *
- * Label reads "Como lembrar:" (pt-BR). Speaker auto-plays on mount.
+ * Speaker auto-plays on mount.
  */
 
 import { useEffect } from 'react'
@@ -20,6 +20,7 @@ import type { Card } from '@/types'
 import { Button } from '@/components/ui/button'
 import { DIACRITICS } from '@/lib/constants/diacritics'
 import { MnemonicViewer } from '@/features/cards/components/MnemonicViewer'
+import { SHOW_MNEMONICS } from '@/lib/constants/features'
 import { playKana } from '@/features/cards/utils/speak'
 import { cn } from '@/lib/utils'
 import { t } from '@/lib/constants/strings'
@@ -88,12 +89,12 @@ export function IntroduceCharacter({ card, derived, onAdvance }: IntroduceCharac
 // ---------------------------------------------------------------------------
 
 function SoloIntro({ card }: { card: Card }) {
-  const hasMnemonic = !!(card.mnemonics_pt && card.mnemonics_pt.length > 0)
+  const hasMnemonic = SHOW_MNEMONICS && !!(card.mnemonics_pt && card.mnemonics_pt.length > 0)
 
   return (
     <div
       className={cn(
-        'w-full rounded-3xl shadow-md bg-card-bg overflow-hidden',
+        'w-full rounded-3xl shadow-md border-2 border-border-strong bg-card-bg overflow-hidden',
         'flex flex-col',
         hasMnemonic && 'md:flex-row',
       )}
@@ -153,7 +154,7 @@ function SoloIntro({ card }: { card: Card }) {
 function PairIntro({ card, derived }: { card: Card; derived: Card }) {
   const diacriticType = derived.diacritic ?? 'dakuten'
   const info = DIACRITICS[diacriticType]
-  const hasMnemonic = !!(card.mnemonics_pt && card.mnemonics_pt.length > 0)
+  const hasMnemonic = SHOW_MNEMONICS && !!(card.mnemonics_pt && card.mnemonics_pt.length > 0)
 
   return (
     <>
@@ -171,7 +172,7 @@ function PairIntro({ card, derived }: { card: Card; derived: Card }) {
       </motion.p>
 
       {/* ── Compound character card: transformation row + mnemonic ─────────── */}
-      <div className="w-full rounded-3xl shadow-md bg-card-bg overflow-hidden">
+      <div className="w-full rounded-3xl shadow-md border-2 border-border-strong bg-card-bg overflow-hidden">
         {/* Transformation row: base ──arrow──> derived */}
         <div className="flex items-center justify-center gap-3 px-4 py-8">
           {/* Base character tile */}
@@ -217,7 +218,7 @@ function PairIntro({ card, derived }: { card: Card; derived: Card }) {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, delay: 0.2 }}
-        className="w-full rounded-2xl bg-card px-4 py-4 shadow-sm border border-border flex flex-col gap-2"
+        className="w-full rounded-2xl bg-card px-4 py-4 shadow-sm border-2 border-border-strong flex flex-col gap-2"
       >
         {/* Heading: mark + name */}
         <p className="text-sm font-bold text-foreground">
@@ -249,7 +250,7 @@ function CharTile({ card }: { card: Card }) {
   return (
     <div
       className={cn(
-        'relative flex-1 rounded-3xl shadow-md',
+        'relative flex-1 rounded-3xl shadow-md border-2 border-border-strong',
         'bg-card-bg',
         'flex flex-col items-center justify-center',
         'py-8 px-2',
@@ -277,15 +278,13 @@ function SpeakerButton({ character, romaji }: { character: string; romaji: strin
     <button
       type="button"
       aria-label={t.common.playPronunciation}
-      onClick={(e) => {
-        e.stopPropagation()
-        playKana(character, romaji)
-      }}
+      onClick={() => playKana(character, romaji)}
       className={cn(
         'absolute top-3 right-3',
         'flex items-center justify-center',
         'w-11 h-11 rounded-full',
-        'text-muted-foreground hover:text-foreground',
+        'text-muted-foreground [@media(hover:hover)]:hover:text-foreground',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         'transition-transform duration-75 active:scale-90',
       )}
     >

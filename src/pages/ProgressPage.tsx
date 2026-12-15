@@ -95,7 +95,7 @@ export default function ProgressPage() {
               <div className="flex flex-wrap justify-center gap-3 pt-1">
                 {(['Unseen', 'Learning', 'Review', 'Mastered'] as MasteryState[]).map((state) => {
                   const colours: Record<MasteryState, string> = {
-                    Unseen: 'bg-muted',
+                    Unseen: 'bg-muted border border-border-strong/40',
                     Learning: 'bg-amber-200',
                     Review: 'bg-blue-200',
                     Mastered: 'bg-green-300',

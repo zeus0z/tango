@@ -50,7 +50,7 @@ export default function InfiniteReviewPage() {
         <button
           type="button"
           onClick={() => navigate('/home')}
-          className="min-h-[44px] self-start -ml-1 px-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:bg-muted/60 cursor-pointer"
+          className="min-h-[44px] self-start -ml-1 px-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted/60 hover:text-foreground active:bg-muted/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {t.infiniteReview.backHome}
         </button>
@@ -93,7 +93,7 @@ export default function InfiniteReviewPage() {
                       ? 'cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-60'
                       : isSelected
                         ? 'border-primary bg-primary/10 text-foreground ring-2 ring-primary'
-                        : 'border-border bg-card text-foreground hover:bg-muted/40 hover:border-primary/50 active:bg-muted/60 cursor-pointer',
+                        : 'border-border-strong bg-card text-foreground hover:bg-muted/40 hover:border-primary/50 active:bg-muted/60 cursor-pointer',
                   )}
                 >
                   <span className="text-2xl" lang="ja" aria-hidden="true">

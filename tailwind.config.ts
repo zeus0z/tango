@@ -21,10 +21,12 @@ export default {
         success: {
           DEFAULT: 'hsl(var(--success))',
           foreground: 'hsl(var(--success-foreground))',
+          border: 'hsl(var(--success-border))',
         },
         danger: {
           DEFAULT: 'hsl(var(--danger))',
           foreground: 'hsl(var(--danger-foreground))',
+          border: 'hsl(var(--danger-border))',
         },
         muted: {
           DEFAULT: 'hsl(var(--muted))',
@@ -58,6 +60,7 @@ export default {
           foreground: 'hsl(var(--destructive-foreground))',
         },
         border: 'hsl(var(--border))',
+        'border-strong': 'hsl(var(--border-strong))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         // Chart colours (shadcn expects these)

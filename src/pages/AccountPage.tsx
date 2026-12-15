@@ -47,7 +47,7 @@ export default function AccountPage() {
         <button
           type="button"
           onClick={() => navigate('/home')}
-          className="min-h-[44px] self-start -ml-1 px-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:bg-muted/60 cursor-pointer"
+          className="min-h-[44px] self-start -ml-1 px-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted/60 hover:text-foreground active:bg-muted/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {t.common.backHome}
         </button>
@@ -87,7 +87,7 @@ export default function AccountPage() {
                       'transition-colors duration-100',
                       isSelected
                         ? 'border-primary bg-primary/10 ring-2 ring-primary'
-                        : 'border-border bg-card hover:bg-muted/40 active:bg-muted/60 cursor-pointer',
+                        : 'border-border-strong bg-card hover:bg-muted/40 active:bg-muted/60 cursor-pointer',
                     )}
                   >
                     <div className="grid h-8 w-8 shrink-0 grid-cols-2 gap-0.5 overflow-hidden rounded-md">
@@ -120,7 +120,7 @@ export default function AccountPage() {
                       'transition-colors duration-100',
                       isSelected
                         ? 'border-primary bg-primary/10 ring-2 ring-primary'
-                        : 'border-border bg-card hover:bg-muted/40 active:bg-muted/60 cursor-pointer',
+                        : 'border-border-strong bg-card hover:bg-muted/40 active:bg-muted/60 cursor-pointer',
                     )}
                   >
                     <span
@@ -145,7 +145,7 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={() => { void logout() }}
-            className="flex min-h-[48px] w-full items-center rounded-xl border border-border bg-card px-4 py-2 text-left text-sm font-semibold text-foreground transition-colors duration-100 hover:bg-muted/40 active:bg-muted/60 cursor-pointer"
+            className="flex min-h-[48px] w-full items-center rounded-xl border border-border-strong bg-card px-4 py-2 text-left text-sm font-semibold text-foreground transition-colors duration-100 hover:bg-muted/40 active:bg-muted/60 cursor-pointer"
           >
             {t.home.signOut}
           </button>

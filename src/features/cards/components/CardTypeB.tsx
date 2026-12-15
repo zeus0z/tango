@@ -1,9 +1,10 @@
 /**
  * CardTypeB — Sound → Symbol (6 Options)
  *
- * Front: shows the romaji sound (e.g. "ka").
- * Back:  6 tappable hiragana character tiles — one correct, five distractors
- *        from the F6 distractor helper (same phonetic family preferred).
+ * Card face: shows the romaji sound (e.g. "ka").
+ * Below it 6 tappable hiragana tiles are shown immediately (no tap-to-reveal) —
+ * one correct, five distractors from the F6 distractor helper (same phonetic
+ * family preferred).
  *
  * PRESENTATIONAL: receives a Card + callbacks, no data fetching, no FSRS.
  */
@@ -13,6 +14,7 @@ import { motion } from 'framer-motion'
 import { Volume2 } from 'lucide-react'
 import type { Card } from '@/types'
 import { Button } from '@/components/ui/button'
+import { SHOW_MNEMONICS } from '@/lib/constants/features'
 import { getDistractors } from '@/lib/constants/distractors'
 import { HIRAGANA } from '@/lib/constants/hiragana'
 import { AnswerFeedback, type FeedbackState } from './AnswerFeedback'
@@ -33,13 +35,10 @@ interface CardTypeBProps {
    * `correct` is true when the tapped character matches card.character.
    */
   onAnswer: (correct: boolean) => void
-  /** Whether the card is in the revealed (back) state. */
-  revealed?: boolean
-  /** Called when the card face is tapped to reveal the back. */
-  onReveal?: () => void
   /**
-   * When true (default): mnemonic is hidden behind a "💡 Show mnemonic" button (PER-22 behaviour).
-   * When false: mnemonic is shown by default with no button (used on the introduction screen).
+   * Only used when SHOW_MNEMONICS is on (src/lib/constants/features.ts; currently off).
+   * When true (default): mnemonic sits behind a "Ver mnemônico" button.
+   * When false: mnemonic is shown by default with no button.
    */
   mnemonicHidden?: boolean
 }
@@ -68,11 +67,12 @@ function OptionTile({
       feedback={feedback}
       onAnimationComplete={onAnimationComplete}
       className={cn(
-        'rounded-2xl shadow-sm border border-border',
+        'rounded-2xl shadow-sm border-2 border-border-strong',
         'bg-card',
         'flex items-center justify-center',
         'min-h-[72px]',
-        !disabled && 'cursor-pointer active:scale-95 transition-transform duration-75',
+        !disabled &&
+          'cursor-pointer transition-colors duration-75 [@media(hover:hover)]:hover:border-primary [@media(hover:hover)]:hover:bg-primary/5 active:scale-95 active:border-primary active:bg-primary/10',
         disabled && 'pointer-events-none',
       )}
     >
@@ -80,7 +80,7 @@ function OptionTile({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className="w-full h-full flex items-center justify-center"
+        className="w-full h-full flex items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <span
           lang="ja"
@@ -97,7 +97,7 @@ function OptionTile({
 // Component
 // ---------------------------------------------------------------------------
 
-export function CardTypeB({ card, onAnswer, revealed = false, onReveal, mnemonicHidden = true }: CardTypeBProps) {
+export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBProps) {
   const [feedback, setFeedback] = useState<Record<string, FeedbackState>>({})
   const [answered, setAnswered] = useState(false)
   const [mnemonicOpen, setMnemonicOpen] = useState(false)
@@ -150,35 +150,29 @@ export function CardTypeB({ card, onAnswer, revealed = false, onReveal, mnemonic
     <div className="flex flex-col items-center w-full gap-6">
       {/* ── Card face — romaji prompt ──────────────────────────────────────── */}
       <div
-        onClick={!revealed ? onReveal : undefined}
         className={cn(
-          'relative w-full rounded-3xl shadow-md',
+          'relative w-full rounded-3xl shadow-md border-2 border-border-strong',
           'bg-card-bg',
           'flex flex-col items-center justify-center',
           'py-10 px-4',
-          !revealed && 'cursor-pointer active:scale-[0.98] transition-transform duration-75',
         )}
       >
-        {/* Speaker button — top-right, only after reveal on Type B */}
-        {revealed && (
-          <button
-            type="button"
-            aria-label={t.common.playPronunciation}
-            onClick={(e) => {
-              e.stopPropagation()
-              playKana(card.character, card.romaji)
-            }}
-            className={cn(
-              'absolute top-3 right-3',
-              'flex items-center justify-center',
-              'w-12 h-12 rounded-full',
-              'text-muted-foreground hover:text-foreground',
-              'transition-transform duration-75 active:scale-90',
-            )}
-          >
-            <Volume2 size={22} />
-          </button>
-        )}
+        {/* Speaker button — top-right */}
+        <button
+          type="button"
+          aria-label={t.common.playPronunciation}
+          onClick={() => playKana(card.character, card.romaji)}
+          className={cn(
+            'absolute top-3 right-3',
+            'flex items-center justify-center',
+            'w-12 h-12 rounded-full',
+            'text-muted-foreground [@media(hover:hover)]:hover:text-foreground',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'transition-transform duration-75 active:scale-90',
+          )}
+        >
+          <Volume2 size={22} />
+        </button>
 
         <p className="text-4xl font-bold text-foreground tracking-wide select-none">
           {card.romaji}
@@ -186,29 +180,27 @@ export function CardTypeB({ card, onAnswer, revealed = false, onReveal, mnemonic
 
       </div>
 
-      {/* ── 6 hiragana options (shown only when revealed) ─────────────────── */}
-      {revealed && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="w-full grid grid-cols-3 gap-3"
-        >
-          {options.map((character) => (
-            <OptionTile
-              key={character}
-              character={character}
-              feedback={feedback[character] ?? 'idle'}
-              disabled={answered}
-              onClick={() => handleTap(character)}
-              onAnimationComplete={() => handleAnimationComplete(character)}
-            />
-          ))}
-        </motion.div>
-      )}
+      {/* ── 6 hiragana options (always shown — no tap-to-reveal) ──────────── */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="w-full grid grid-cols-3 gap-3"
+      >
+        {options.map((character) => (
+          <OptionTile
+            key={character}
+            character={character}
+            feedback={feedback[character] ?? 'idle'}
+            disabled={answered}
+            onClick={() => handleTap(character)}
+            onAnimationComplete={() => handleAnimationComplete(character)}
+          />
+        ))}
+      </motion.div>
 
-      {/* ── Mnemonic affordance (shown only when revealed + mnemonics exist) ─ */}
-      {revealed && card.mnemonics_pt && card.mnemonics_pt.length > 0 && (
+      {/* ── Mnemonic affordance (gated by SHOW_MNEMONICS; temporarily off) ── */}
+      {SHOW_MNEMONICS && card.mnemonics_pt && card.mnemonics_pt.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}

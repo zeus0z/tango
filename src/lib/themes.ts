@@ -49,6 +49,9 @@ export type ThemeTokenKey =
   | 'success'
   | 'success-foreground'
   | 'border'
+  | 'border-strong'
+  | 'success-border'
+  | 'danger-border'
   | 'input'
   | 'ring'
   | 'chart-1'
@@ -78,6 +81,8 @@ export interface ThemeOption {
 // which theme is active.
 // ---------------------------------------------------------------------------
 
+// success-border / danger-border are the 2px borders of the answer feedback state
+// (>= 3:1 against the feedback fill and the card on every theme).
 const FEEDBACK_TOKENS = {
   destructive: '0 72% 51%',
   'destructive-foreground': '0 0% 100%',
@@ -85,6 +90,15 @@ const FEEDBACK_TOKENS = {
   'danger-foreground': '0 0% 100%',
   success: '142 71% 45%',
   'success-foreground': '0 0% 100%',
+  'success-border': '142 72% 29%',
+  'danger-border': '0 74% 42%',
+} as const
+
+/** Same fills, lighter borders — for dark surfaces (Meia-noite). */
+const DARK_FEEDBACK_TOKENS = {
+  ...FEEDBACK_TOKENS,
+  'success-border': '142 69% 58%',
+  'danger-border': '0 91% 71%',
 } as const
 
 // ---------------------------------------------------------------------------
@@ -104,11 +118,11 @@ export const THEME_OPTIONS: ThemeOption[] = [
     // one theme every existing user already sees.
     swatch: ['#F4CEFF', '#5996FF', '#3874FF', '#1B4EF5'],
     tokens: {
-      background: '0 0% 100%',
+      background: '220 14% 96%',
       foreground: '222 47% 11%',
-      card: '0 0% 98%',
+      card: '0 0% 100%',
       'card-foreground': '222 47% 11%',
-      'card-bg': '0 0% 98%',
+      'card-bg': '0 0% 100%',
       'card-bg-foreground': '220 9% 10%',
       popover: '0 0% 100%',
       'popover-foreground': '222 47% 11%',
@@ -119,8 +133,9 @@ export const THEME_OPTIONS: ThemeOption[] = [
       accent: '220 9% 95%',
       'accent-foreground': '222 47% 11%',
       muted: '220 9% 90%',
-      'muted-foreground': '220 9% 46%',
+      'muted-foreground': '220 9% 36%',
       border: '220 13% 91%',
+      'border-strong': '220 9% 42%',
       input: '220 13% 91%',
       ring: '230 70% 50%',
       'chart-1': '230 70% 50%',
@@ -156,8 +171,9 @@ export const THEME_OPTIONS: ThemeOption[] = [
       accent: '183 35% 24%',
       'accent-foreground': '183 70% 82%',
       muted: '217 10% 22%',
-      'muted-foreground': '216 10% 65%',
+      'muted-foreground': '216 10% 75%',
       border: '217 10% 30%',
+      'border-strong': '216 10% 58%',
       input: '217 10% 30%',
       ring: '183 100% 45%',
       'chart-1': '183 100% 45%',
@@ -165,7 +181,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
       'chart-3': '217 15% 55%',
       'chart-4': '183 50% 30%',
       'chart-5': '217 10% 40%',
-      ...FEEDBACK_TOKENS,
+      ...DARK_FEEDBACK_TOKENS,
     },
   },
   {
@@ -180,11 +196,11 @@ export const THEME_OPTIONS: ThemeOption[] = [
     tokens: {
       background: '0 55% 95%',
       foreground: '244 15% 20%',
-      card: '0 45% 97%',
+      card: '0 45% 99%',
       'card-foreground': '244 15% 20%',
-      'card-bg': '0 45% 96%',
+      'card-bg': '0 45% 99%',
       'card-bg-foreground': '244 15% 20%',
-      popover: '0 45% 97%',
+      popover: '0 45% 99%',
       'popover-foreground': '244 15% 20%',
       primary: '244 20% 42%',
       'primary-foreground': '0 0% 100%',
@@ -193,8 +209,9 @@ export const THEME_OPTIONS: ThemeOption[] = [
       accent: '0 90% 90%',
       'accent-foreground': '0 55% 35%',
       muted: '0 20% 92%',
-      'muted-foreground': '244 10% 45%',
+      'muted-foreground': '244 10% 36%',
       border: '0 30% 88%',
+      'border-strong': '244 10% 42%',
       input: '0 30% 88%',
       ring: '244 20% 42%',
       'chart-1': '244 20% 42%',
@@ -215,13 +232,13 @@ export const THEME_OPTIONS: ThemeOption[] = [
     // gray, so it reads distinctly from both Original and Sakura.
     swatch: ['#EEEEEE', '#DDDDDD', '#CB2957', '#000000'],
     tokens: {
-      background: '30 15% 95%',
+      background: '30 15% 94%',
       foreground: '0 0% 9%',
-      card: '30 12% 92%',
+      card: '30 20% 99%',
       'card-foreground': '0 0% 9%',
-      'card-bg': '30 12% 92%',
+      'card-bg': '30 20% 99%',
       'card-bg-foreground': '0 0% 9%',
-      popover: '30 15% 95%',
+      popover: '30 20% 99%',
       'popover-foreground': '0 0% 9%',
       primary: '343 66% 48%',
       'primary-foreground': '0 0% 100%',
@@ -230,8 +247,9 @@ export const THEME_OPTIONS: ThemeOption[] = [
       accent: '343 55% 93%',
       'accent-foreground': '343 66% 30%',
       muted: '30 6% 89%',
-      'muted-foreground': '30 5% 40%',
+      'muted-foreground': '30 5% 36%',
       border: '30 10% 85%',
+      'border-strong': '30 6% 40%',
       input: '30 10% 85%',
       ring: '343 66% 48%',
       'chart-1': '343 66% 48%',

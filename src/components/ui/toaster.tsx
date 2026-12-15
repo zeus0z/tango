@@ -14,7 +14,7 @@ function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            'bg-card-bg text-card-bg-foreground border border-border shadow-md rounded-xl text-sm',
+            'bg-card-bg text-card-bg-foreground border border-border-strong shadow-md rounded-xl text-sm',
           description: 'text-muted-foreground',
           actionButton: 'bg-primary text-primary-foreground',
           cancelButton: 'bg-muted text-muted-foreground',

@@ -22,7 +22,7 @@ const buttonVariants = cva(
         destructive:
           'bg-destructive text-destructive-foreground active:opacity-80 hover:bg-destructive/90',
         outline:
-          'border border-input bg-background active:bg-accent active:text-accent-foreground hover:bg-accent hover:text-accent-foreground',
+          'border border-border-strong bg-card active:bg-accent active:text-accent-foreground hover:bg-accent hover:text-accent-foreground',
         secondary:
           'bg-secondary text-secondary-foreground active:opacity-80 hover:bg-secondary/80',
         ghost:

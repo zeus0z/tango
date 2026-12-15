@@ -64,19 +64,20 @@ function GridKey({ label, flash, disabled, onClick }: GridKeyProps) {
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        // Base layout
+        // Base layout + keyboard focus ring
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'flex items-center justify-center',
         'min-h-[48px] w-full rounded-lg',
         'text-sm font-medium select-none',
         // Colour transitions
         'transition-colors duration-150',
         // Default colours
-        flash === 'idle' && 'bg-secondary text-secondary-foreground',
+        flash === 'idle' && 'border border-border-strong bg-card text-foreground',
         // Flash states
-        flash === 'correct' && 'bg-green-300 text-green-900',
-        flash === 'wrong'   && 'bg-red-300 text-red-900',
+        flash === 'correct' && 'border-2 border-success-border bg-success/25 text-foreground',
+        flash === 'wrong'   && 'border-2 border-danger-border bg-danger/25 text-foreground',
         // Active tap feedback (only when idle and interactive)
-        flash === 'idle' && !disabled && 'active:scale-95 active:bg-secondary/70 transition-transform duration-75',
+        flash === 'idle' && !disabled && '[@media(hover:hover)]:hover:border-primary [@media(hover:hover)]:hover:bg-primary/5 active:scale-95 active:border-primary active:bg-primary/10 transition-transform duration-75',
         // Disabled / no interaction after answer
         disabled && 'pointer-events-none',
       )}

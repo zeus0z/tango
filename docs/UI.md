@@ -31,7 +31,8 @@ Desktop is supported but mobile is the primary target.
 | `success` | Correct answer highlight |
 | `danger` | Wrong answer highlight / shake |
 | `muted` | Inactive cards, unseen characters |
-| `card-bg` | Flashcard surface |
+| `card-bg` | Flashcard surface (white; page `background` is a light grey so the card reads as a raised surface) |
+| `border-strong` | Boundaries of interactive components and cards (>= 3:1 against both page and card surfaces). `border` stays subtle for dividers only |
 
 ---
 
@@ -51,6 +52,8 @@ The card is the centrepiece of the app. It must feel substantial and tactile.
 - Large, centred character display — minimum `text-8xl` on mobile
 - Card surface has soft shadow and rounded corners (`rounded-3xl`)
 - Answer choices are large tap targets — minimum `48px` height, comfortable padding
+- The answer options are visible as soon as the card appears — there is no tap-to-reveal step and no pointer affordance on the card face
+- Cards, option tiles and grid keys use `border-border-strong` so their boundary meets WCAG 1.4.11 (3:1)
 - No hover states as primary feedback — use `active:` states for tap feedback
 - Correct answer: green background flash that **holds** on green until the user taps Next
 - Wrong answer: red background flash + horizontal shake animation (Framer Motion), holding on red (tapped option) + green (correct option) until the user taps Next
@@ -75,11 +78,11 @@ Feedback holds on the final color instead of fading back to white — `onAnswer`
 fires once the hold begins, but the session view waits for an explicit **Next**
 tap before advancing.
 ```tsx
-// Correct — ends on green, stays
-animate={{ backgroundColor: ['#fff', '#dcfce7'] }}
+// Correct — pulse; fill/border come from theme classes (bg-success/20 border-success-border), stays
+animate={{ scale: [1, 1.04, 1] }}
 
-// Wrong — shake, ends on red, stays
-animate={{ x: [0, -8, 8, -8, 8, 0], backgroundColor: ['#fff', '#fee2e2'] }}
+// Wrong — shake; fill/border from theme classes (bg-danger/20 border-danger-border), stays
+animate={{ x: [0, -8, 8, -8, 8, 0] }}
 transition={{ duration: 0.4 }}
 ```
 
@@ -157,6 +160,21 @@ Keep toasts brief, non-blocking, and auto-dismissed after 3 seconds.
 - All tap targets minimum `44x44px`
 - Colour is never the only indicator of state — always pair with text or icon
 - Focus states visible for keyboard users (desktop)
+- Contrast targets (WCAG AA): 4.5:1 normal text, 3:1 large text and UI component boundaries.
+- **Theme-token approach**: every theme in `src/lib/themes.ts` writes its own tokens inline on `<html>` (overriding `src/index.css`), and `index.html` has a hand-synced copy that re-applies the saved theme at startup (Original is not in that table; it matches `:root`). Any token change must be made in all three places (index.css `:root`, themes.ts, index.html). `border-strong` (interactive boundaries, cards) and `success-border` / `danger-border` (feedback borders) are part of every theme.
+- Per-theme values (HSL) and measured contrast:
+
+| Theme | page bg / card | muted-foreground (on card / page) | border-strong (on card / page) | success-border / danger-border vs feedback fill |
+|---|---|---|---|---|
+| Original | `220 14% 96%` / `0 0% 100%` | `220 9% 36%` (7.03 / 6.41) | `220 9% 42%` (5.61 / 5.11) | `142 72% 29%` 4.27 / `0 74% 42%` 4.69 |
+| Meia-noite (dark) | `216 18% 16%` / `217 10% 25%` | `216 10% 75%` (5.73 / 8.00) | `216 10% 58%` (3.40 / 4.75) | `142 69% 58%` 4.49 / `0 91% 71%` 3.62 |
+| Sakura | `0 55% 95%` / `0 45% 99%` | `244 10% 36%` (7.33 / 6.51) | `244 10% 42%` (5.90 / 5.24) | `142 72% 29%` 4.17 / `0 74% 42%` 4.58 |
+| Torii | `30 15% 94%` / `30 20% 99%` | `30 5% 36%` (6.50 / 5.83) | `30 6% 40%` (5.54 / 4.97) | `142 72% 29%` 4.19 / `0 74% 42%` 4.60 |
+
+- Surfaces that sit on the page (cards, inputs, bottom nav, list rows) use `bg-card` + `border-border-strong` (or `/40`-`/60` for decorative groupings); `bg-background` is reserved for the page itself. Unseen cells (`bg-muted`) get a `border-border-strong/40` outline.
+- Hover styles are wrapped in `[@media(hover:hover)]:` so taps on touch devices do not leave a sticky highlight; touch feedback uses `active:`.
+- Interactive controls (option tiles, grid keys, Exit/back buttons, speaker) have a `focus-visible:ring-2 ring-ring` focus ring.
+- Answer feedback pairs a tinted fill with a 2px border so state is not carried by fill alone.
 - Japanese characters must have `lang="ja"` on their container for correct rendering
 
 ---
@@ -166,10 +184,7 @@ Keep toasts brief, non-blocking, and auto-dismissed after 3 seconds.
 - **Toaster is `sonner`**, not Radix toast (React 19 compatibility — see STACK.md). Imported and mounted by F7 in `App.tsx`.
 - **Layout shell** is at `src/components/Layout.tsx`; page transitions at `src/components/PageTransition.tsx` (the Framer Motion `PageTransitions` snippet above is the live pattern).
 - **Mastery cells** in `AlphabetProgressMap` use the Tailwind tokens from the Mastery State Colours table above — match those classes if adding new state-coloured surfaces elsewhere.
-- **Card answer animations** (shipped in PER-13 `AnswerFeedback`):
-  - Correct: `backgroundColor: ['#ffffff', '#dcfce7']` flash, holds on green.
-  - Wrong: `backgroundColor: ['#ffffff', '#fee2e2']` red flash (holds on red) AND `x: [0, -8, 8, -8, 8, 0]` horizontal shake.
-  - The hold is intentional: `onAnswer` fires when the hold begins, but advancing to the next card/item always waits for a `NextButton` tap — no card surface auto-advances.
+- **Card answer animations** (`AnswerFeedback`): fill and border come from theme tokens through CSS classes, never hard-coded hex — correct = `bg-success/20` + `border-success-border`, wrong = `bg-danger/20` + `border-danger-border` (2px border). Framer Motion only drives motion: a small scale pulse for correct, the `x: [0, -8, 8, -8, 8, 0]` shake for wrong. The marking holds until the user taps `NextButton`; `onAnswer` fires when the hold begins and no card surface auto-advances.
 - **Tap target sizing actually enforced in shipped code:**
   - Session rating buttons: ≥56px height. Good (primary) is visually dominant via `flex-2`. Used only by Review All's correct-answer path.
   - `NextButton`: ≥56px height, same styling as `IntroduceCharacter`'s "Got it →" CTA. Used everywhere else an answer needs acknowledging.

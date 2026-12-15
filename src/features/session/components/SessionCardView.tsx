@@ -268,7 +268,6 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
               <CardTypeA
                 card={currentItem.card}
                 onAnswer={handleDrillAnswer}
-                revealed={true}
                 mnemonicHidden={true}
                 showPrompt={true}
               />
@@ -278,7 +277,6 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
               <CardTypeB
                 card={currentItem.card}
                 onAnswer={handleDrillAnswer}
-                revealed={true}
                 mnemonicHidden={true}
               />
             )}
@@ -313,7 +311,6 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   const navigate = useNavigate()
   const [queue, setQueue] = useState<Card[]>(initialQueue)
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [revealed, setRevealed] = useState(false)
   const [showRatingButtons, setShowRatingButtons] = useState(false)
   const [ratingDisabled, setRatingDisabled] = useState(false)
   const [showNextButton, setShowNextButton] = useState(false)
@@ -379,7 +376,6 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
     setTotalCards((n) => n + 1)
 
     setDirection(1)
-    setRevealed(false)
     setShowNextButton(false)
     setNextDisabled(false)
   }, [nextDisabled, currentIndex])
@@ -413,7 +409,6 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
         setDone(true)
       } else {
         setCurrentIndex(nextIndex)
-        setRevealed(false)
         setShowRatingButtons(false)
         setRatingDisabled(false)
       }
@@ -465,8 +460,6 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
             <CardTypeB
               card={currentCard}
               onAnswer={handleAnswer}
-              revealed={revealed}
-              onReveal={() => setRevealed(true)}
               mnemonicHidden={true}
             />
           </motion.div>

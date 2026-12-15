@@ -20,7 +20,7 @@ export function NextButton({ onClick, disabled = false }: NextButtonProps) {
     <Button
       size="lg"
       disabled={disabled}
-      className="w-full min-h-[56px] text-base font-bold rounded-2xl"
+      className="w-full min-h-[56px] text-base font-bold rounded-2xl shadow-md"
       onClick={onClick}
     >
       {t.common.next}

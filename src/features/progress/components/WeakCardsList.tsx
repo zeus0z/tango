@@ -28,7 +28,7 @@ interface WeakCardsListProps {
 // ---------------------------------------------------------------------------
 
 const MASTERY_PILL: Record<MasteryState, string> = {
-  Unseen: 'bg-muted text-muted-foreground',
+  Unseen: 'bg-muted text-muted-foreground border border-border-strong/40',
   Learning: 'bg-amber-200 text-amber-900',
   Review: 'bg-blue-200 text-blue-900',
   Mastered: 'bg-green-300 text-green-900',
@@ -52,7 +52,7 @@ export function WeakCardsList({
   }
 
   return (
-    <div className="flex flex-col divide-y divide-border rounded-xl border border-border overflow-hidden">
+    <div className="flex flex-col divide-y divide-border rounded-xl border border-border-strong/60 overflow-hidden">
       {rows.map((row) => {
         const mastery: MasteryState = masteryMap[row.character] ?? 'Unseen'
         const accuracyPct = Math.round(row.accuracy * 100)
@@ -72,7 +72,7 @@ export function WeakCardsList({
             className={cn(
               'flex items-center gap-3 px-4 py-3 text-left w-full',
               'min-h-[48px]', // ≥48px tap target
-              'bg-background active:bg-muted/50 transition-colors duration-150',
+              'bg-card active:bg-muted/50 transition-colors duration-150',
             )}
             aria-label={t.weakCards.characterAriaLabel(row.character, row.romaji, accuracyPct)}
           >

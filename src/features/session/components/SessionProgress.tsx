@@ -22,22 +22,22 @@ export function SessionProgress({ current, total, onExit }: SessionProgressProps
           <button
             type="button"
             onClick={onExit}
-            className="min-h-[44px] px-3 -ml-1 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:bg-muted/60 cursor-pointer"
+            className="min-h-[44px] px-3 -ml-1 rounded-lg border border-border-strong bg-card text-sm font-semibold text-foreground transition-colors [@media(hover:hover)]:hover:bg-accent active:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {t.common.backHome}
           </button>
-          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+          <span className="text-sm font-semibold text-foreground tabular-nums">
             {current} / {total}
           </span>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground text-right">
+        <p className="text-sm font-semibold text-foreground text-right">
           {current} / {total}
         </p>
       )}
 
       {/* Fill bar */}
-      <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
+      <div className="w-full h-1.5 rounded-full bg-border-strong/25 overflow-hidden">
         <motion.div
           className="h-full rounded-full bg-primary"
           initial={{ width: 0 }}

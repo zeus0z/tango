@@ -1,9 +1,9 @@
 /**
  * CardTypeA — Symbol → Sound (Full Grid)
  *
- * Front: shows the Japanese character (≥text-8xl, lang="ja").
- * Back:  shows the full romaji sound grid (RomajiGrid).
- *        Tapping any romaji cell IS the answer — no confirm step.
+ * Card face: shows the Japanese character (≥text-8xl, lang="ja").
+ * Below it the full romaji sound grid (RomajiGrid) is shown immediately — there
+ * is no tap-to-reveal step. Tapping any romaji cell IS the answer.
  *
  * PRESENTATIONAL: receives a Card + callbacks, no data fetching, no FSRS.
  */
@@ -13,6 +13,7 @@ import { motion } from 'framer-motion'
 import { Volume2 } from 'lucide-react'
 import type { Card } from '@/types'
 import { Button } from '@/components/ui/button'
+import { SHOW_MNEMONICS } from '@/lib/constants/features'
 import { AnswerFeedback, type FeedbackState } from './AnswerFeedback'
 import { MnemonicViewer } from './MnemonicViewer'
 import { RomajiGrid } from './RomajiGrid'
@@ -32,13 +33,10 @@ interface CardTypeAProps {
    * `correct` is true when the tapped romaji matches card.romaji.
    */
   onAnswer: (correct: boolean) => void
-  /** Whether the card is in the revealed (back) state. */
-  revealed?: boolean
-  /** Called when the card face is tapped to reveal the back. */
-  onReveal?: () => void
   /**
-   * When true (default): mnemonic is hidden behind a "💡 Show mnemonic" button (PER-22 behaviour).
-   * When false: mnemonic is shown by default with no button (used on the introduction screen).
+   * Only used when SHOW_MNEMONICS is on (src/lib/constants/features.ts; currently off).
+   * When true (default): mnemonic sits behind a "Ver mnemônico" button.
+   * When false: mnemonic is shown by default with no button.
    */
   mnemonicHidden?: boolean
   /** When true, shows "Qual som ele faz?" prompt above the romaji grid (Learn mode). */
@@ -49,7 +47,7 @@ interface CardTypeAProps {
 // Component
 // ---------------------------------------------------------------------------
 
-export function CardTypeA({ card, onAnswer, revealed = false, onReveal, mnemonicHidden = true, showPrompt = false }: CardTypeAProps) {
+export function CardTypeA({ card, onAnswer, mnemonicHidden = true, showPrompt = false }: CardTypeAProps) {
   const [feedback, setFeedback] = useState<FeedbackState>('idle')
   const [mnemonicOpen, setMnemonicOpen] = useState(false)
 
@@ -67,28 +65,24 @@ export function CardTypeA({ card, onAnswer, revealed = false, onReveal, mnemonic
       {/* ── Card face ─────────────────────────────────────────────────────── */}
       <AnswerFeedback
         feedback={feedback}
-        onClick={!revealed ? onReveal : undefined}
         className={cn(
-          'relative w-full rounded-3xl shadow-md',
+          'relative w-full rounded-3xl shadow-md border-2 border-border-strong',
           'bg-card-bg',
           'flex flex-col items-center justify-center',
           'py-10 px-4',
-          !revealed && 'cursor-pointer active:scale-[0.98] transition-transform duration-75',
         )}
       >
-        {/* Speaker button — top-right, always visible on Type A */}
+        {/* Speaker button — top-right */}
         <button
           type="button"
           aria-label={t.common.playPronunciation}
-          onClick={(e) => {
-            e.stopPropagation()
-            playKana(card.character, card.romaji)
-          }}
+          onClick={() => playKana(card.character, card.romaji)}
           className={cn(
             'absolute top-3 right-3',
             'flex items-center justify-center',
             'w-12 h-12 rounded-full',
-            'text-muted-foreground hover:text-foreground',
+            'text-muted-foreground [@media(hover:hover)]:hover:text-foreground',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             'transition-transform duration-75 active:scale-90',
           )}
         >
@@ -105,28 +99,26 @@ export function CardTypeA({ card, onAnswer, revealed = false, onReveal, mnemonic
 
       </AnswerFeedback>
 
-      {/* ── Romaji grid (shown only when revealed) ────────────────────────── */}
-      {revealed && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="w-full flex flex-col gap-2"
-        >
-          {showPrompt && (
-            <p className="text-center text-sm text-muted-foreground">
-              {t.introduce.promptQuiz}
-            </p>
-          )}
-          <RomajiGrid
-            correctRomaji={card.romaji}
-            onAnswer={handleAnswer}
-          />
-        </motion.div>
-      )}
+      {/* ── Romaji grid (always shown — no tap-to-reveal) ─────────────────── */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="w-full flex flex-col gap-2"
+      >
+        {showPrompt && (
+          <p className="text-center text-base font-medium text-foreground">
+            {t.introduce.promptQuiz}
+          </p>
+        )}
+        <RomajiGrid
+          correctRomaji={card.romaji}
+          onAnswer={handleAnswer}
+        />
+      </motion.div>
 
-      {/* ── Mnemonic affordance (shown only when revealed + mnemonics exist) ─ */}
-      {revealed && card.mnemonics_pt && card.mnemonics_pt.length > 0 && (
+      {/* ── Mnemonic affordance (gated by SHOW_MNEMONICS; temporarily off) ── */}
+      {SHOW_MNEMONICS && card.mnemonics_pt && card.mnemonics_pt.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}

@@ -53,14 +53,14 @@ Preference is **local to the device** (localStorage), not synced across devices 
 
 ### Type A — Symbol → Sound (Full Grid)
 - **Front**: Japanese character (e.g. `あ`)
-- **Back**: Full romaji sound grid displayed as the traditional hiragana chart layout
+- **Options**: Full romaji sound grid displayed as the traditional hiragana chart layout. Shown immediately together with the card — there is no tap-to-reveal step
 - User taps the correct romaji sound from the grid
 - This is intentionally harder — no process of elimination, must truly know the character
 - Grid layout will be provided via screenshot reference — match it exactly
 
 ### Type B — Sound → Symbol (6 Options)
 - **Front**: Romaji sound (e.g. `ka`)
-- **Back**: 6 hiragana characters displayed as a grid of tappable cards
+- **Options**: 6 hiragana characters displayed as a grid of tappable cards. Shown immediately together with the card — there is no tap-to-reveal step
 - Distractors are always from the same phonetic family when possible
 - (e.g. for `ka`, mix in characters from the k-group + 1–2 random others)
 
@@ -68,7 +68,7 @@ Preference is **local to the device** (localStorage), not synced across devices 
 
 ## 4.5 Kana Pronunciation Audio
 
-- Tapping the speaker icon (Card Type A, Card Type B after reveal, and the character introduction screen) plays a native-quality recording of the kana's sound.
+- Tapping the speaker icon (Card Type A, Card Type B, and the character introduction screen) plays a native-quality recording of the kana's sound.
 - The introduction screen (`IntroduceCharacter`) also auto-plays audio on mount: base character first, then the derived character (for dakuten/handakuten pairs) 900 ms later.
 - Audio is a **static, offline-precached MP3 per sound**, keyed by **romaji** (not by glyph) — so hiragana and katakana share the exact same clip for identical sounds, and homophones (`じ`/`ぢ` → `ji`, `ず`/`づ` → `zu`) don't need duplicate files.
 - If a clip is missing or fails to play, playback falls back to the browser's Web Speech API so the app never goes silent — this fallback is not the primary path and should stay that way.
@@ -129,7 +129,7 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 
 ### Session flow
 1. Loads all learnt cards of the chosen script (any state, `reps > 0`), shuffled.
-2. One Type B card at a time; reveal then self-mark correct / incorrect. Feedback
+2. One Type B card at a time; the 6 options are shown right away (no tap to reveal) and the user answers. Feedback
    stays on screen and a **Next** button appears — no FSRS rating buttons (no
    scheduling) either way.
 3. Wrong answers requeue toward the end.
@@ -244,3 +244,9 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
   - `StudyHeatmap.tsx`: hand-rolled 12-week × 7-day CSS grid with month + day-of-week labels, green-opacity scale, today ring.
   - `WeakCardsList.tsx`: full-width tappable rows (≥48px), accuracy colour-coded.
 - `AlphabetProgressMap` consumed with `size='lg'` and `onCellPress` → opens the detail dialog. Component not modified — A5 still owns it.
+
+---
+
+## Temporarily disabled: mnemonics in study flows
+
+The mnemonic UI ("Ver mnemônico" button, `MnemonicViewer`, and the "Como lembrar" block on the introduction screens) is hidden everywhere. It is gated by `SHOW_MNEMONICS` in `src/lib/constants/features.ts` (currently `false`). Flip it to `true` to bring it back. Component, data fields (`mnemonics_pt`, `mnemonic_keyword`) and DB are untouched.

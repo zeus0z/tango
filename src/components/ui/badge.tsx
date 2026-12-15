@@ -22,7 +22,7 @@ const badgeVariants = cva(
         muted:
           'border-transparent bg-muted text-muted-foreground',
         // Mastery-state badges (progress map)
-        unseen: 'border-transparent bg-muted text-muted-foreground',
+        unseen: 'border-border-strong/40 bg-muted text-muted-foreground',
         learning: 'border-transparent bg-amber-200 text-amber-800',
         review: 'border-transparent bg-blue-200 text-blue-800',
         mastered: 'border-transparent bg-green-300 text-green-900',
