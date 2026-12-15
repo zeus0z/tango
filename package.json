@@ -17,6 +17,11 @@
     "test:e2e:ui": "playwright test --ui",
     "screenshots": "playwright test --grep @screenshot",
     "seed": "supabase db reset",
+    "check": "pnpm lint && pnpm test && pnpm build",
+    "check:all": "pnpm check && pnpm test:e2e",
+    "local": "node scripts/local/up.mjs",
+    "local:login": "node scripts/local/login.mjs",
+    "test:local": "playwright test -c playwright.local.config.ts",
     "generate:audio": "node scripts/generate-kana-audio.mjs"
   },
   "dependencies": {

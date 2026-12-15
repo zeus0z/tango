@@ -22,6 +22,7 @@ supabase/.branches
 
 # Playwright
 /test-results
+/test-results-local
 /playwright-report
 /playwright/.cache
 /screenshots

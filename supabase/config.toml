@@ -27,8 +27,12 @@ additional_redirect_urls = ["http://localhost:5173/home"]
 jwt_expiry = 3600
 enable_signup = true
 
+# LOCAL ONLY: this file is for the local Supabase stack. Email auth is enabled
+# here so the local test user can sign in (magic link / `pnpm local:login`)
+# without Google. NEVER push this file to the hosted project (no `supabase
+# config push`): staging and prod are Google-only.
 [auth.email]
-enable_signup = false
+enable_signup = true
 enable_confirmations = false
 
 [auth.external.google]

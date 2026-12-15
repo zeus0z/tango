@@ -139,3 +139,58 @@ Not wired in yet (local-only by choice). To add later: a job that runs
 `pnpm exec playwright install --with-deps chromium` + `pnpm test:e2e` and uploads
 `playwright-report/` as an artifact. The mock-auth approach means **no Supabase
 secrets are needed** in CI.
+
+---
+
+# Local testing (for humans and AI agents)
+
+Goal: run and fully test the app on this machine, against a **local** Supabase
+database, before pushing to `dev` (staging).
+
+## Requirements
+
+- **Node tooling runs in WSL, not Windows** (Windows node/pnpm break). From
+  Windows: `wsl.exe -e bash -ic 'cd /mnt/c/<path-to-repo> && pnpm <cmd>' 2>&1 | tr -d '\r'`.
+- **Playwright in WSL** needs `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`
+  (also for `pnpm exec playwright install chromium`).
+- Docker running (the local Supabase stack, project id `tango`, API
+  `127.0.0.1:54321`, DB `54322`, Studio `54323`, Mailpit `54324`).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm check` | `lint` + unit tests + `build`, failing fast |
+| `pnpm check:all` | `check` + mocked e2e (`test:e2e`, port 5179) |
+| `pnpm local` | Docker check, `supabase start` if needed, `migration up --local`, seed cards if missing, writes `.env.local` if missing, ensures the test user, starts Vite on 5173 against the local stack, prints app/Studio/Mailpit URLs |
+| `pnpm local:login` | Prints a one-time magic-link URL for the test user (redirects to `/home`). Optional arg: path, e.g. `pnpm -s local:login /progress` |
+| `pnpm test:local` | Real-database smoke test (`tests/local`, config `playwright.local.config.ts`, port **5180**): magic-link login, Home shows DB data, Learn session renders. Needs the stack running |
+
+`pnpm local` never resets or wipes the database. (`pnpm seed` = `supabase db reset`
+is destructive: humans only, never on a shared stack.)
+
+## Test user and login (no Google)
+
+- User: `tango-local@tango.test` (created idempotently with the admin API).
+- Production only offers Google login, so locally we use a **magic link** instead:
+  `pnpm local:login` prints a one-time URL; open it in the browser (or with
+  Playwright `page.goto`) and it signs the user in and lands on
+  `http://localhost:5173/home`. Links are single-use: generate a new one each time.
+- `supabase/config.toml` enables the email provider (`[auth.email] enable_signup = true`)
+  for local use only. That file is **local-only: never run `supabase config push`**.
+  (Admin-generated magic links also work with the provider disabled; restarting the
+  stack is only needed to pick up config changes.)
+- `test:local` resets only this user's `user_card_progress` / `review_logs`, acting as
+  the user itself (the `service_role` has no table grants in this schema).
+
+## What must pass before pushing to `dev` (staging)
+
+1. `pnpm check` (0 lint errors, unit tests, build)
+2. `pnpm test:e2e` (mocked suite, both projects, 0 failures)
+3. `pnpm test:local`, whenever DB, migrations, RLS or auth code changed
+
+## Hard rule: the hosted project is never touched from scripts
+
+Staging and production share one hosted Supabase project. Scripts and agents must
+never run `supabase link`, `db push`, `config push`, or use remote URLs/keys. The
+`scripts/local/` helpers refuse any non-localhost Supabase URL.
