@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/auth'
+import { t } from '../../src/lib/constants/strings'
 
 /**
  * Verifies that every route shows the branded error card (RouteErrorPage) when
@@ -28,8 +29,8 @@ test.describe('error boundary', () => {
 
     // The branded RouteErrorPage card (not React Router's default) should render.
     await expect(
-      authedPage.getByRole('heading', { name: /something went wrong/i }),
+      authedPage.getByRole('heading', { name: t.errors.somethingWentWrong }),
     ).toBeVisible({ timeout: 8000 })
-    await expect(authedPage.getByRole('button', { name: /reload/i })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: t.errors.reload })).toBeVisible()
   })
 })

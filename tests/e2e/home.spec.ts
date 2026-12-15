@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/auth'
+import { t } from '../../src/lib/constants/strings'
 
 /**
  * Authenticated /home — the seeded session unlocks the route and the Supabase
@@ -17,7 +18,7 @@ test.describe('home (authenticated)', () => {
 
     // Core sections render.
     await expect(
-      authedPage.getByRole('heading', { name: /Hiragana progress/i }),
+      authedPage.getByRole('heading', { name: t.home.hiraganaProgress }),
     ).toBeVisible()
   })
 })

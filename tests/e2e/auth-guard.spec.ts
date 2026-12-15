@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { t } from '../../src/lib/constants/strings'
 
 /**
  * Proves <ProtectedRoute> actually guards: with no seeded session,
@@ -12,7 +13,7 @@ test.describe('auth guard', () => {
       await page.goto(path)
       await page.waitForURL('**/')
       expect(new URL(page.url()).pathname).toBe('/')
-      await expect(page.getByRole('heading', { name: /Learn Japanese/i })).toBeVisible()
+      await expect(page.getByRole('heading', { name: t.landing.headline })).toBeVisible()
     })
   }
 })
