@@ -11,6 +11,7 @@
 import { useNavigate } from 'react-router-dom'
 import PageTransition from '@/components/PageTransition'
 import { useAuth } from '@/features/auth/useAuth'
+import { ResetProgressSection } from '@/features/progress'
 import { FONT_OPTIONS, loadFont, persistAndApply } from '@/lib/fonts'
 import { THEME_OPTIONS, persistAndApplyTheme, type ThemeId } from '@/lib/themes'
 import { useAppStore } from '@/lib/store'
@@ -148,6 +149,8 @@ export default function AccountPage() {
           >
             {t.home.signOut}
           </button>
+
+          <ResetProgressSection userId={user?.id} />
         </div>
       </div>
     </PageTransition>
