@@ -43,6 +43,8 @@ describe('Infinite Review auto-advance', () => {
       fireEvent.click(screen.getByText('right'))
     })
     expect(shown()).toBe(first)
+    expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // no Next after a correct answer
+    expect(screen.getByRole('status')).toHaveTextContent('Correto!')
     await act(async () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
     })
@@ -59,7 +61,8 @@ describe('Infinite Review auto-advance', () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS * 5)
     })
     expect(shown()).toBe(first)
-    expect(screen.getByRole('button', { name: /Próximo/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Próximo/ })).toHaveFocus() // focus moves to Next after a wrong answer
+    expect(screen.getByRole('status')).toHaveTextContent('Resposta incorreta')
   })
 
   it('clears the timer on unmount', async () => {

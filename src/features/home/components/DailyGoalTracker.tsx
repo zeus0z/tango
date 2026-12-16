@@ -53,7 +53,7 @@ export function DailyGoalTracker({ learnedToday, isLoading = false }: DailyGoalT
         <span
           className={
             isGoalMet
-              ? 'text-sm font-semibold text-green-600'
+              ? 'text-sm font-semibold text-tone-good'
               : 'text-sm font-semibold text-foreground'
           }
         >
@@ -68,7 +68,7 @@ export function DailyGoalTracker({ learnedToday, isLoading = false }: DailyGoalT
       />
 
       {isGoalMet && (
-        <p className="text-xs text-green-600 font-medium">
+        <p className="text-xs text-tone-good font-medium">
           {t.home.goalReached}
         </p>
       )}

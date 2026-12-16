@@ -61,15 +61,15 @@ export function CardTypeA({ card, onAnswer, mnemonicHidden = true, showPrompt = 
   }
 
   return (
-    <div className="flex flex-col items-center w-full gap-4">
+    <div className="flex flex-1 min-h-min flex-col items-center w-full gap-3 tall:gap-4">
       {/* ── Card face ─────────────────────────────────────────────────────── */}
       <AnswerFeedback
         feedback={feedback}
         className={cn(
           'relative w-full rounded-3xl shadow-md border-2 border-border-strong',
           'bg-card-bg',
-          'flex flex-col items-center justify-center',
-          'py-10 px-4',
+          'flex flex-1 min-h-[6rem] max-h-[20rem] flex-col items-center justify-center',
+          'py-4 px-4',
         )}
       >
         {/* Speaker button — top-right */}
@@ -92,7 +92,7 @@ export function CardTypeA({ card, onAnswer, mnemonicHidden = true, showPrompt = 
         {/* Front: large Japanese character */}
         <p
           lang="ja"
-          className="font-ja text-8xl text-foreground leading-none select-none"
+          className="font-ja text-[length:clamp(3.5rem,14dvh,6rem)] text-foreground leading-none select-none"
         >
           {card.character}
         </p>
@@ -104,10 +104,10 @@ export function CardTypeA({ card, onAnswer, mnemonicHidden = true, showPrompt = 
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="w-full flex flex-col gap-2"
+        className="w-full shrink-0 flex flex-col gap-2"
       >
         {showPrompt && (
-          <p className="text-center text-base font-medium text-foreground">
+          <p className="text-center text-sm font-medium text-foreground tall:text-base">
             {t.introduce.promptQuiz}
           </p>
         )}

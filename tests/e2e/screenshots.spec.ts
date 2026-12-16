@@ -148,7 +148,7 @@ test.describe('@screenshot learn-drill-feedback', () => {
     // Intro screen for あ → drill (Type A: symbol → sound)
     await authedPage.getByRole('button', { name: /Entendido/ }).click()
     // The romaji grid is visible right after the card loads — no tap to reveal.
-    await expect(authedPage.locator('p.font-ja.text-8xl')).toBeVisible()
+    await expect(authedPage.locator('p.font-ja[lang="ja"]')).toBeVisible()
     await expect(authedPage.getByRole('button', { name: 'ka', exact: true })).toBeVisible()
     await authedPage.getByRole('button', { name: 'ka', exact: true }).click() // wrong (correct is 'a')
 

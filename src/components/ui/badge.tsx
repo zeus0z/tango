@@ -22,10 +22,10 @@ const badgeVariants = cva(
         muted:
           'border-transparent bg-muted text-muted-foreground',
         // Mastery-state badges (progress map)
-        unseen: 'border-border-strong/40 bg-muted text-muted-foreground',
-        learning: 'border-transparent bg-amber-200 text-amber-800',
-        review: 'border-transparent bg-blue-200 text-blue-800',
-        mastered: 'border-transparent bg-green-300 text-green-900',
+        unseen: 'border-border-strong/40 bg-status-unseen text-status-unseen-foreground',
+        learning: 'border-transparent bg-status-learning text-status-learning-foreground',
+        review: 'border-transparent bg-status-reviewing text-status-reviewing-foreground',
+        mastered: 'border-transparent bg-status-mastered text-status-mastered-foreground',
       },
     },
     defaultVariants: {

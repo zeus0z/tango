@@ -70,7 +70,8 @@ function OptionTile({
         'rounded-2xl shadow-sm border-2 border-border-strong',
         'bg-card',
         'flex items-center justify-center',
-        'min-h-[72px]',
+        'min-h-[60px]',
+        'tall:min-h-[72px]',
         !disabled &&
           'cursor-pointer transition-colors duration-75 [@media(hover:hover)]:hover:border-primary [@media(hover:hover)]:hover:bg-primary/5 active:scale-95 active:border-primary active:bg-primary/10',
         disabled && 'pointer-events-none',
@@ -147,14 +148,14 @@ export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBPr
   }
 
   return (
-    <div className="flex flex-col items-center w-full gap-6">
+    <div className="flex flex-1 min-h-min flex-col items-center w-full gap-3 tall:gap-6">
       {/* ── Card face — romaji prompt ──────────────────────────────────────── */}
       <div
         className={cn(
           'relative w-full rounded-3xl shadow-md border-2 border-border-strong',
           'bg-card-bg',
-          'flex flex-col items-center justify-center',
-          'py-10 px-4',
+          'flex flex-1 min-h-[6rem] max-h-[20rem] flex-col items-center justify-center',
+          'py-4 px-4',
         )}
       >
         {/* Speaker button — top-right */}
@@ -174,7 +175,7 @@ export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBPr
           <Volume2 size={22} />
         </button>
 
-        <p className="text-4xl font-bold text-foreground tracking-wide select-none">
+        <p className="text-[length:clamp(2.25rem,9dvh,3.5rem)] leading-none font-bold text-foreground tracking-wide select-none">
           {card.romaji}
         </p>
 
@@ -185,7 +186,7 @@ export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBPr
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="w-full grid grid-cols-3 gap-3"
+        className="w-full shrink-0 grid grid-cols-3 gap-2 tall:gap-3"
       >
         {options.map((character) => (
           <OptionTile

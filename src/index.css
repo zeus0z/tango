@@ -8,111 +8,108 @@
           font picker in the avatar dropdown (see src/lib/fonts.ts) ── */
     --font-ja: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
 
-    /* ── Brand / action tokens ── */
-    /* primary: indigo-ish blue — CTAs, active states, progress fills */
-    --primary: 230 70% 50%;
+    /* ── Defaults = Vibrante (the default theme in src/lib/themes.ts).
+          Keep in sync with it and with index.html (src/lib/themes.test.ts checks). ── */
+
+    /* Brand / action */
+    --primary: 322 78% 46%;
     --primary-foreground: 0 0% 100%;
 
-    /* success: green — correct answers */
+    /* Surfaces */
+    --background: 0 0% 4%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 96%;
+    --card-bg: 240 3% 11%;
+    --card-bg-foreground: 0 0% 96%;
+    --popover: 240 3% 11%;
+    --popover-foreground: 0 0% 96%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 96%;
+    --accent: 322 30% 16%;
+    --accent-foreground: 322 80% 88%;
+    --muted: 0 0% 14%;
+    --muted-foreground: 0 0% 66%;
+
+    /* Feedback (shared across themes; Vibrante is dark so it uses the light borders) */
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
-    /* success-border / danger-border: 2px border of answer feedback (>= 3:1) */
-    --success-border: 142 72% 29%;
-    --danger-border: 0 74% 42%;
-
-    /* danger: red — wrong answers / shake */
+    --success-border: 142 69% 58%;
     --danger: 0 72% 51%;
     --danger-foreground: 0 0% 100%;
-
-    /* muted: grey — inactive / unseen characters */
-    --muted: 220 9% 90%;
-    --muted-foreground: 220 9% 36%;
-
-    /* card-bg: soft off-white — flashcard surface */
-    --card-bg: 0 0% 100%;
-    --card-bg-foreground: 220 9% 10%;
-
-    /* ── shadcn/ui semantic tokens ── */
-    --background: 220 14% 96%;
-    --foreground: 222 47% 11%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-
-    --secondary: 220 9% 90%;
-    --secondary-foreground: 222 47% 11%;
-
-    --accent: 220 9% 95%;
-    --accent-foreground: 222 47% 11%;
-
+    --danger-border: 0 91% 71%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    /* border-strong: boundaries of interactive components and cards (>= 3:1) */
-    --border-strong: 220 9% 42%;
-    --input: 220 13% 91%;
-    --ring: 230 70% 50%;
+    /* Borders / focus */
+    --border: 0 0% 15%;
+    --border-strong: 0 0% 42%;
+    --input: 0 0% 21%;
+    --ring: 322 78% 46%;
+
+    /* Chart colours (Vibrante = brand gradient colours) */
+    --chart-1: 26 95% 54%;
+    --chart-2: 330 75% 47%;
+    --chart-3: 284 60% 45%;
+    --chart-4: 43 98% 73%;
+    --chart-5: 235 60% 58%;
+
+    /* Progress stages (hiragana map, badges) */
+    --status-unseen: 0 0% 14%;
+    --status-unseen-foreground: 0 0% 72%;
+    --status-learning: 26 95% 54%;
+    --status-learning-foreground: 0 0% 6%;
+    --status-reviewing: 330 72% 46%;
+    --status-reviewing-foreground: 0 0% 100%;
+    --status-mastered: 284 55% 46%;
+    --status-mastered-foreground: 0 0% 100%;
+
+    /* Rating chips (after a correct answer) */
+    --rating-hard: 0 55% 22%;
+    --rating-hard-foreground: 0 90% 85%;
+    --rating-good: 32 60% 20%;
+    --rating-good-foreground: 38 95% 75%;
+    --rating-easy: 142 45% 18%;
+    --rating-easy-foreground: 142 70% 78%;
+
+    /* Brand gradient (flat primary on non-Vibrante themes); scrim = black overlay alpha */
+    --brand-gradient-from: 26 95% 54%;
+    --brand-gradient-via: 330 75% 47%;
+    --brand-gradient-to: 284 60% 45%;
+    --brand-gradient-scrim: 0.3;
+
+    /* Home cards (cta-learn-gradient: 1 = gradient layer over the Learn card) */
+    --cta-learn: 330 75% 47%;
+    --cta-learn-border: 330 75% 47%;
+    --cta-learn-foreground: 0 0% 100%;
+    --cta-learn-gradient: 1;
+    --cta-learn-tip: 330 90% 72%;
+    --cta-review: 330 60% 17%;
+    --cta-review-border: 330 72% 46%;
+    --cta-review-foreground: 0 0% 96%;
+    --cta-infinite: 0 0% 8%;
+    --cta-infinite-border: 0 0% 42%;
+    --cta-infinite-foreground: 0 0% 96%;
+
+    /* Milestone banner */
+    --milestone: 284 40% 16%;
+    --milestone-border: 284 55% 46%;
+    --milestone-foreground: 0 0% 96%;
+    --milestone-hint: 0 0% 72%;
+
+    /* Score text (good / mid / bad) */
+    --tone-good: 142 69% 58%;
+    --tone-mid: 38 95% 60%;
+    --tone-bad: 0 91% 71%;
+
+    /* Study heatmap ramp (heat-0 = empty day) */
+    --heat-0: 0 0% 28%;
+    --heat-1: 26 95% 54%;
+    --heat-2: 355 80% 56%;
+    --heat-3: 330 75% 47%;
+    --heat-4: 284 60% 48%;
 
     --radius: 0.75rem;
-
-    /* ── Chart colours ── */
-    --chart-1: 230 70% 50%;
-    --chart-2: 142 71% 45%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 200 80% 50%;
-    --chart-5: 0 72% 51%;
-  }
-
-  .dark {
-    --primary: 230 70% 60%;
-    --primary-foreground: 0 0% 100%;
-
-    --success: 142 71% 45%;
-    --success-foreground: 0 0% 100%;
-
-    --danger: 0 72% 60%;
-    --success-border: 142 69% 58%;
-    --danger-border: 0 91% 71%;
-    --danger-foreground: 0 0% 100%;
-
-    --muted: 220 9% 25%;
-    --muted-foreground: 220 9% 70%;
-
-    --card-bg: 222 30% 16%;
-    --card-bg-foreground: 0 0% 95%;
-
-    --background: 222 47% 7%;
-    --foreground: 210 40% 95%;
-
-    --card: 222 30% 16%;
-    --card-foreground: 210 40% 95%;
-
-    --popover: 222 47% 10%;
-    --popover-foreground: 210 40% 95%;
-
-    --secondary: 220 9% 25%;
-    --secondary-foreground: 210 40% 95%;
-
-    --accent: 220 9% 20%;
-    --accent-foreground: 210 40% 95%;
-
-    --destructive: 0 72% 55%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 220 9% 20%;
-    --border-strong: 220 10% 52%;
-    --input: 220 9% 20%;
-    --ring: 230 70% 60%;
-
-    --chart-1: 230 70% 60%;
-    --chart-2: 142 71% 50%;
-    --chart-3: 38 92% 55%;
-    --chart-4: 200 80% 55%;
-    --chart-5: 0 72% 60%;
   }
 }
 
@@ -152,5 +149,28 @@
     min-height: 100svh;
     display: flex;
     flex-direction: column;
+  }
+}
+
+@layer utilities {
+  /* Full viewport height; 100vh fallback for browsers without dvh support. */
+  .h-dvh-safe {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /* Gradient-clipped text (wordmark). Falls back to the primary color. Only
+     use on dark or large surfaces; never as small text on a light surface. */
+  .text-brand-gradient {
+    color: hsl(var(--primary));
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--brand-gradient-from)),
+      hsl(var(--brand-gradient-via)),
+      hsl(var(--brand-gradient-to))
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 }

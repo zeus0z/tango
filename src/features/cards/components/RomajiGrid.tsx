@@ -67,7 +67,7 @@ function GridKey({ label, flash, disabled, onClick }: GridKeyProps) {
         // Base layout + keyboard focus ring
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'flex items-center justify-center',
-        'min-h-[48px] w-full rounded-lg',
+        'min-h-[42px] tall:min-h-[48px] w-full rounded-lg',
         'text-sm font-medium select-none',
         // Colour transitions
         'transition-colors duration-150',
@@ -132,7 +132,7 @@ export function RomajiGrid({ correctRomaji, onAnswer }: RomajiGridProps) {
         row.map((cell, colIdx) => {
           if (cell === null) {
             // Empty gap — invisible placeholder preserving grid structure
-            return <div key={`empty-${rowIdx}-${colIdx}`} className="min-h-[48px]" />
+            return <div key={`empty-${rowIdx}-${colIdx}`} className="min-h-[42px] tall:min-h-[48px]" />
           }
           return (
             <GridKey
@@ -157,7 +157,7 @@ export function RomajiGrid({ correctRomaji, onAnswer }: RomajiGridProps) {
 
       {/* Empty spacers — cols 1-9 */}
       {Array.from({ length: 9 }).map((_, i) => (
-        <div key={`spacer-${i}`} className="min-h-[48px]" />
+        <div key={`spacer-${i}`} className="min-h-[42px] tall:min-h-[48px]" />
       ))}
     </div>
   )

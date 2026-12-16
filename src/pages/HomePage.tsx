@@ -50,7 +50,7 @@ export default function HomePage() {
           <header className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-bold text-foreground flex items-baseline gap-2">
-                <span lang="ja" className="font-ja text-primary">単語</span>
+                <span lang="ja" className="font-ja text-brand-gradient">単語</span>
                 <span className="tracking-widest uppercase text-sm">TANGO</span>
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -62,10 +62,12 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => navigate('/account')}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground active:opacity-80"
+              className="rounded-full bg-brand-gradient p-[2px] active:opacity-80"
               aria-label={t.home.accountMenu}
             >
-              {initial}
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-background bg-primary text-sm font-bold text-primary-foreground">
+                {initial}
+              </span>
             </button>
           </header>
 
@@ -109,10 +111,10 @@ export default function HomePage() {
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
               {(
                 [
-                  { key: 'Unseen', cls: 'bg-muted border border-border-strong/40' },
-                  { key: 'Learning', cls: 'bg-amber-200' },
-                  { key: 'Review', cls: 'bg-blue-200' },
-                  { key: 'Mastered', cls: 'bg-green-300' },
+                  { key: 'Unseen', cls: 'bg-status-unseen border border-border-strong/40' },
+                  { key: 'Learning', cls: 'bg-status-learning' },
+                  { key: 'Review', cls: 'bg-status-reviewing' },
+                  { key: 'Mastered', cls: 'bg-status-mastered' },
                 ] as const
               ).map(({ key, cls }) => (
                 <div key={key} className="flex items-center gap-1.5">

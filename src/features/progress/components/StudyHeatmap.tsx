@@ -34,11 +34,11 @@ function toUtcDateString(date: Date): string {
 
 /** Maps a review count to a Tailwind colour class. */
 function countToColour(count: number): string {
-  if (count === 0) return 'bg-muted'
-  if (count < 5) return 'bg-green-200'
-  if (count < 10) return 'bg-green-300'
-  if (count < 20) return 'bg-green-400'
-  return 'bg-green-500'
+  if (count === 0) return 'bg-heat-0'
+  if (count < 5) return 'bg-heat-1'
+  if (count < 10) return 'bg-heat-2'
+  if (count < 20) return 'bg-heat-3'
+  return 'bg-heat-4'
 }
 
 // ---------------------------------------------------------------------------

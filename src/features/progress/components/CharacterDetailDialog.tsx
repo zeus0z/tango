@@ -43,10 +43,10 @@ interface CharacterDetailDialogProps {
 // ---------------------------------------------------------------------------
 
 const MASTERY_PILL: Record<MasteryState, string> = {
-  Unseen: 'bg-muted text-muted-foreground border border-border-strong/40',
-  Learning: 'bg-amber-200 text-amber-900',
-  Review: 'bg-blue-200 text-blue-900',
-  Mastered: 'bg-green-300 text-green-900',
+  Unseen: 'bg-status-unseen text-status-unseen-foreground border border-border-strong/40',
+  Learning: 'bg-status-learning text-status-learning-foreground',
+  Review: 'bg-status-reviewing text-status-reviewing-foreground',
+  Mastered: 'bg-status-mastered text-status-mastered-foreground',
 }
 
 function formatRelativeDate(isoDate: string): string {

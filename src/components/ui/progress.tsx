@@ -4,7 +4,7 @@ import * as ProgressPrimitive from '@radix-ui/react-progress'
 import { cn } from '@/lib/utils'
 
 // Session progress bar: thin top bar, fills left→right, smooth animated
-// Fill uses the --primary token
+// Fill uses the brand gradient (flat --primary on themes without a gradient)
 const Progress = React.forwardRef<
   React.ComponentRef<typeof ProgressPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root>
@@ -18,7 +18,7 @@ const Progress = React.forwardRef<
     {...props}
   >
     <ProgressPrimitive.Indicator
-      className="h-full w-full flex-1 bg-primary transition-all duration-300 ease-out"
+      className="h-full w-full flex-1 bg-brand-gradient transition-all duration-300 ease-out"
       style={{ transform: `translateX(-${100 - (value ?? 0)}%)` }}
     />
   </ProgressPrimitive.Root>

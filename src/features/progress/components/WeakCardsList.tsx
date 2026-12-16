@@ -28,10 +28,10 @@ interface WeakCardsListProps {
 // ---------------------------------------------------------------------------
 
 const MASTERY_PILL: Record<MasteryState, string> = {
-  Unseen: 'bg-muted text-muted-foreground border border-border-strong/40',
-  Learning: 'bg-amber-200 text-amber-900',
-  Review: 'bg-blue-200 text-blue-900',
-  Mastered: 'bg-green-300 text-green-900',
+  Unseen: 'bg-status-unseen text-status-unseen-foreground border border-border-strong/40',
+  Learning: 'bg-status-learning text-status-learning-foreground',
+  Review: 'bg-status-reviewing text-status-reviewing-foreground',
+  Mastered: 'bg-status-mastered text-status-mastered-foreground',
 }
 
 // ---------------------------------------------------------------------------
@@ -59,10 +59,10 @@ export function WeakCardsList({
         // Colour code accuracy: red < 50%, amber 50-75%, green > 75%
         const accuracyColour =
           accuracyPct < 50
-            ? 'text-red-600'
+            ? 'text-tone-bad'
             : accuracyPct < 75
-              ? 'text-amber-600'
-              : 'text-green-600'
+              ? 'text-tone-mid'
+              : 'text-tone-good'
 
         return (
           <button

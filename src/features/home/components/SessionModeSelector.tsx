@@ -41,7 +41,7 @@ const MODES: ModeConfig[] = [
     label: t.sessionMode.learnLabel,
     description: t.sessionMode.learnDescription,
     colourClass:
-      'bg-green-50 border-green-200 text-green-900 active:bg-green-100',
+      'bg-cta-learn border-cta-learn-border text-cta-learn-foreground',
   },
   {
     mode: 'review-all',
@@ -49,7 +49,7 @@ const MODES: ModeConfig[] = [
     label: t.sessionMode.reviewAllLabel,
     description: t.sessionMode.reviewAllDescription,
     colourClass:
-      'bg-blue-50 border-blue-200 text-blue-900 active:bg-blue-100',
+      'bg-cta-review border-cta-review-border text-cta-review-foreground active:brightness-95',
   },
 ]
 
@@ -79,22 +79,39 @@ export function SessionModeSelector() {
               onClick={() => handleSelect(mode)}
               className={cn(
                 'flex min-h-[56px] w-full items-center gap-3 rounded-xl border px-4 py-3 text-left',
-                'transition-colors duration-100',
+                'relative overflow-hidden transition-colors duration-100',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                 colourClass,
               )}
             >
-              <span className="text-2xl" aria-hidden="true">
+              {mode === 'learn' && (
+                // Brand-gradient layer (opacity 0 on themes without one); scrimmed so
+                // white text stays >= 4.5:1 on every stop.
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-[inherit] bg-brand-gradient-cta opacity-[var(--cta-learn-gradient)]"
+                />
+              )}
+              <span className="relative text-2xl" aria-hidden="true">
                 {emoji}
               </span>
-              <div>
+              <div className="relative">
                 <p className="text-sm font-semibold leading-tight">{label}</p>
-                <p className="text-xs opacity-70">{description}</p>
+                {/* Learn: fully opaque when the gradient layer is on (cta-learn-gradient = 1), so text keeps >= 4.5:1. */}
+                <p
+                  className={cn(
+                    'text-xs',
+                    mode === 'learn' ? 'opacity-[calc(0.7_+_0.3_*_var(--cta-learn-gradient))]' : 'opacity-70',
+                  )}
+                >
+                  {description}
+                </p>
               </div>
             </button>
 
             {/* Daily spaced repetition is the primary path to fluency. */}
             {mode === 'learn' && (
-              <p className="px-1 text-xs font-medium text-green-600">
+              <p className="px-1 text-xs font-medium text-cta-learn-tip">
                 {t.sessionMode.learnTip}
               </p>
             )}
@@ -108,7 +125,8 @@ export function SessionModeSelector() {
           className={cn(
             'mt-1 flex min-h-[56px] w-full items-center gap-3 rounded-xl border px-4 py-3 text-left',
             'transition-colors duration-100',
-            'bg-purple-50 border-purple-200 text-purple-900 active:bg-purple-100',
+            'bg-cta-infinite border-cta-infinite-border text-cta-infinite-foreground active:brightness-95',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           )}
         >
           <span className="text-2xl" aria-hidden="true">

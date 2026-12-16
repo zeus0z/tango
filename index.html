@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
 
     <!-- ── SEO ──────────────────────────────────────────────────────────── -->
     <title>Tango — Aprenda japonês com repetição espaçada</title>
@@ -48,13 +49,49 @@
          Reads the persisted theme choice from localStorage and immediately
          sets every theme CSS custom property on <html> before any React code
          runs, matching the FOUT-prevention technique above. Keep this table
-         in sync with THEME_OPTIONS in src/lib/themes.ts by hand — there is
-         no automated check (see docs/CODE_PRACTICES.md).                    -->
+         in sync with THEME_OPTIONS in src/lib/themes.ts by hand —
+         src/lib/themes.test.ts fails if they drift apart.                    -->
     <script>
       (function () {
         try {
           var stored = localStorage.getItem('tango-theme');
           var themes = {
+            'default': {
+              background: '220 14% 96%', foreground: '222 47% 11%',
+              card: '0 0% 100%', 'card-foreground': '222 47% 11%',
+              'card-bg': '0 0% 100%', 'card-bg-foreground': '220 9% 10%',
+              popover: '0 0% 100%', 'popover-foreground': '222 47% 11%',
+              primary: '230 70% 50%', secondary: '220 9% 90%',
+              'secondary-foreground': '222 47% 11%', accent: '220 9% 95%',
+              'accent-foreground': '222 47% 11%', muted: '220 9% 90%',
+              'muted-foreground': '220 9% 36%', border: '220 13% 91%',
+              'border-strong': '220 9% 42%', input: '220 13% 91%',
+              ring: '230 70% 50%', 'chart-1': '230 70% 50%',
+              'chart-2': '142 71% 45%', 'chart-3': '38 92% 50%',
+              'chart-4': '200 80% 50%', 'chart-5': '0 72% 51%',
+              'status-unseen': '220 9% 90%', 'status-unseen-foreground': '220 9% 36%',
+              'status-learning': '48 97% 77%', 'status-learning-foreground': '22 78% 26%',
+              'status-reviewing': '213 97% 87%', 'status-reviewing-foreground': '224 64% 33%',
+              'status-mastered': '142 77% 73%', 'status-mastered-foreground': '144 61% 20%',
+              'rating-hard': '0 93% 94%', 'rating-hard-foreground': '0 70% 35%',
+              'rating-good': '48 96% 89%', 'rating-good-foreground': '23 83% 31%',
+              'rating-easy': '141 84% 93%', 'rating-easy-foreground': '143 64% 24%',
+              'cta-learn': '138 76% 97%', 'cta-learn-border': '141 79% 85%',
+              'cta-learn-foreground': '144 61% 20%', 'cta-learn-gradient': '0',
+              'cta-learn-tip': '142 76% 36%', 'cta-review': '214 100% 97%',
+              'cta-review-border': '213 97% 87%', 'cta-review-foreground': '224 64% 33%',
+              'cta-infinite': '270 100% 98%', 'cta-infinite-border': '269 100% 92%',
+              'cta-infinite-foreground': '274 66% 32%', milestone: '141 84% 93%',
+              'milestone-border': '142 77% 73%', 'milestone-foreground': '144 61% 20%',
+              'milestone-hint': '142 72% 29%', 'tone-good': '142 76% 36%',
+              'tone-mid': '32 95% 44%', 'tone-bad': '0 72% 51%',
+              'heat-1': '141 79% 85%', 'heat-2': '142 77% 73%',
+              'heat-3': '142 69% 58%', 'heat-4': '142 71% 45%',
+              'heat-0': '220 9% 90%', 'brand-gradient-from': '230 70% 50%',
+              'brand-gradient-via': '230 70% 50%', 'brand-gradient-to': '230 70% 50%',
+              'brand-gradient-scrim': '0', 'success-border': '142 72% 29%',
+              'danger-border': '0 74% 42%'
+            },
             midnight: {
               background: '216 18% 16%', foreground: '0 0% 93%',
               card: '217 10% 25%', 'card-foreground': '0 0% 93%',
@@ -65,40 +102,109 @@
               accent: '183 35% 24%', 'accent-foreground': '183 70% 82%',
               muted: '217 10% 22%', 'muted-foreground': '216 10% 75%',
               border: '217 10% 30%', 'border-strong': '216 10% 58%',
-              'success-border': '142 69% 58%', 'danger-border': '0 91% 71%', input: '217 10% 30%', ring: '183 100% 45%',
+              input: '217 10% 30%', ring: '183 100% 45%',
               'chart-1': '183 100% 45%', 'chart-2': '0 0% 93%',
-              'chart-3': '217 15% 55%', 'chart-4': '183 50% 30%', 'chart-5': '217 10% 40%'
+              'chart-3': '217 15% 55%', 'chart-4': '183 50% 30%',
+              'chart-5': '217 10% 40%', 'status-unseen': '217 10% 22%',
+              'status-unseen-foreground': '216 10% 75%', 'status-learning': '48 97% 77%',
+              'status-learning-foreground': '22 78% 26%', 'status-reviewing': '213 97% 87%',
+              'status-reviewing-foreground': '224 64% 33%', 'status-mastered': '142 77% 73%',
+              'status-mastered-foreground': '144 61% 20%', 'rating-hard': '0 93% 94%',
+              'rating-hard-foreground': '0 70% 35%', 'rating-good': '48 96% 89%',
+              'rating-good-foreground': '23 83% 31%', 'rating-easy': '141 84% 93%',
+              'rating-easy-foreground': '143 64% 24%', 'cta-learn': '138 76% 97%',
+              'cta-learn-border': '141 79% 85%', 'cta-learn-foreground': '144 61% 20%',
+              'cta-learn-gradient': '0', 'cta-learn-tip': '142 76% 36%',
+              'cta-review': '214 100% 97%', 'cta-review-border': '213 97% 87%',
+              'cta-review-foreground': '224 64% 33%', 'cta-infinite': '270 100% 98%',
+              'cta-infinite-border': '269 100% 92%', 'cta-infinite-foreground': '274 66% 32%',
+              milestone: '141 84% 93%', 'milestone-border': '142 77% 73%',
+              'milestone-foreground': '144 61% 20%', 'milestone-hint': '142 72% 29%',
+              'tone-good': '142 76% 36%', 'tone-mid': '32 95% 44%',
+              'tone-bad': '0 72% 51%', 'heat-1': '141 79% 85%',
+              'heat-2': '142 77% 73%', 'heat-3': '142 69% 58%',
+              'heat-4': '142 71% 45%', 'heat-0': '217 10% 22%',
+              'brand-gradient-from': '183 100% 45%', 'brand-gradient-via': '183 100% 45%',
+              'brand-gradient-to': '183 100% 45%', 'brand-gradient-scrim': '0'
             },
             sakura: {
               background: '0 55% 95%', foreground: '244 15% 20%',
               card: '0 45% 99%', 'card-foreground': '244 15% 20%',
               'card-bg': '0 45% 99%', 'card-bg-foreground': '244 15% 20%',
               popover: '0 45% 99%', 'popover-foreground': '244 15% 20%',
-              primary: '244 20% 42%', 'primary-foreground': '0 0% 100%',
-              secondary: '0 30% 93%', 'secondary-foreground': '244 15% 20%',
-              accent: '0 90% 90%', 'accent-foreground': '0 55% 35%',
-              muted: '0 20% 92%', 'muted-foreground': '244 10% 36%',
-              border: '0 30% 88%', 'border-strong': '244 10% 42%', input: '0 30% 88%', ring: '244 20% 42%',
-              'chart-1': '244 20% 42%', 'chart-2': '244 15% 20%',
-              'chart-3': '0 90% 85%', 'chart-4': '0 60% 90%', 'chart-5': '0 20% 92%'
+              primary: '244 20% 42%', secondary: '0 30% 93%',
+              'secondary-foreground': '244 15% 20%', accent: '0 90% 90%',
+              'accent-foreground': '0 55% 35%', muted: '0 20% 92%',
+              'muted-foreground': '244 10% 36%', border: '0 30% 88%',
+              'border-strong': '244 10% 42%', input: '0 30% 88%',
+              ring: '244 20% 42%', 'chart-1': '244 20% 42%',
+              'chart-2': '244 15% 20%', 'chart-3': '0 90% 85%',
+              'chart-4': '0 60% 90%', 'chart-5': '0 20% 92%',
+              'status-unseen': '0 20% 92%', 'status-unseen-foreground': '244 10% 36%',
+              'status-learning': '48 97% 77%', 'status-learning-foreground': '22 78% 26%',
+              'status-reviewing': '213 97% 87%', 'status-reviewing-foreground': '224 64% 33%',
+              'status-mastered': '142 77% 73%', 'status-mastered-foreground': '144 61% 20%',
+              'rating-hard': '0 93% 94%', 'rating-hard-foreground': '0 70% 35%',
+              'rating-good': '48 96% 89%', 'rating-good-foreground': '23 83% 31%',
+              'rating-easy': '141 84% 93%', 'rating-easy-foreground': '143 64% 24%',
+              'cta-learn': '138 76% 97%', 'cta-learn-border': '141 79% 85%',
+              'cta-learn-foreground': '144 61% 20%', 'cta-learn-gradient': '0',
+              'cta-learn-tip': '142 76% 36%', 'cta-review': '214 100% 97%',
+              'cta-review-border': '213 97% 87%', 'cta-review-foreground': '224 64% 33%',
+              'cta-infinite': '270 100% 98%', 'cta-infinite-border': '269 100% 92%',
+              'cta-infinite-foreground': '274 66% 32%', milestone: '141 84% 93%',
+              'milestone-border': '142 77% 73%', 'milestone-foreground': '144 61% 20%',
+              'milestone-hint': '142 72% 29%', 'tone-good': '142 76% 36%',
+              'tone-mid': '32 95% 44%', 'tone-bad': '0 72% 51%',
+              'heat-1': '141 79% 85%', 'heat-2': '142 77% 73%',
+              'heat-3': '142 69% 58%', 'heat-4': '142 71% 45%',
+              'heat-0': '0 20% 92%', 'brand-gradient-from': '244 20% 42%',
+              'brand-gradient-via': '244 20% 42%', 'brand-gradient-to': '244 20% 42%',
+              'brand-gradient-scrim': '0', 'success-border': '142 72% 29%',
+              'danger-border': '0 74% 42%'
             },
             torii: {
               background: '30 15% 94%', foreground: '0 0% 9%',
               card: '30 20% 99%', 'card-foreground': '0 0% 9%',
               'card-bg': '30 20% 99%', 'card-bg-foreground': '0 0% 9%',
               popover: '30 20% 99%', 'popover-foreground': '0 0% 9%',
-              primary: '343 66% 48%', 'primary-foreground': '0 0% 100%',
-              secondary: '30 8% 90%', 'secondary-foreground': '0 0% 9%',
-              accent: '343 55% 93%', 'accent-foreground': '343 66% 30%',
-              muted: '30 6% 89%', 'muted-foreground': '30 5% 36%',
-              border: '30 10% 85%', 'border-strong': '30 6% 40%', input: '30 10% 85%', ring: '343 66% 48%',
-              'chart-1': '343 66% 48%', 'chart-2': '0 0% 9%',
-              'chart-3': '30 10% 85%', 'chart-4': '30 12% 92%', 'chart-5': '30 6% 89%'
+              primary: '343 66% 48%', secondary: '30 8% 90%',
+              'secondary-foreground': '0 0% 9%', accent: '343 55% 93%',
+              'accent-foreground': '343 66% 30%', muted: '30 6% 89%',
+              'muted-foreground': '30 5% 36%', border: '30 10% 85%',
+              'border-strong': '30 6% 40%', input: '30 10% 85%',
+              ring: '343 66% 48%', 'chart-1': '343 66% 48%',
+              'chart-2': '0 0% 9%', 'chart-3': '30 10% 85%',
+              'chart-4': '30 12% 92%', 'chart-5': '30 6% 89%',
+              'status-unseen': '30 6% 89%', 'status-unseen-foreground': '30 5% 36%',
+              'status-learning': '48 97% 77%', 'status-learning-foreground': '22 78% 26%',
+              'status-reviewing': '213 97% 87%', 'status-reviewing-foreground': '224 64% 33%',
+              'status-mastered': '142 77% 73%', 'status-mastered-foreground': '144 61% 20%',
+              'rating-hard': '0 93% 94%', 'rating-hard-foreground': '0 70% 35%',
+              'rating-good': '48 96% 89%', 'rating-good-foreground': '23 83% 31%',
+              'rating-easy': '141 84% 93%', 'rating-easy-foreground': '143 64% 24%',
+              'cta-learn': '138 76% 97%', 'cta-learn-border': '141 79% 85%',
+              'cta-learn-foreground': '144 61% 20%', 'cta-learn-gradient': '0',
+              'cta-learn-tip': '142 76% 36%', 'cta-review': '214 100% 97%',
+              'cta-review-border': '213 97% 87%', 'cta-review-foreground': '224 64% 33%',
+              'cta-infinite': '270 100% 98%', 'cta-infinite-border': '269 100% 92%',
+              'cta-infinite-foreground': '274 66% 32%', milestone: '141 84% 93%',
+              'milestone-border': '142 77% 73%', 'milestone-foreground': '144 61% 20%',
+              'milestone-hint': '142 72% 29%', 'tone-good': '142 76% 36%',
+              'tone-mid': '32 95% 44%', 'tone-bad': '0 72% 51%',
+              'heat-1': '141 79% 85%', 'heat-2': '142 77% 73%',
+              'heat-3': '142 69% 58%', 'heat-4': '142 71% 45%',
+              'heat-0': '30 6% 89%', 'brand-gradient-from': '343 66% 48%',
+              'brand-gradient-via': '343 66% 48%', 'brand-gradient-to': '343 66% 48%',
+              'brand-gradient-scrim': '0', 'success-border': '142 72% 29%',
+              'danger-border': '0 74% 42%'
             }
           };
-          // 'default' is intentionally absent — it matches the CSS-authored
-          // :root values already in src/index.css, so there's nothing to
-          // override and no flash to prevent.
+          // 'vibrant' (the default) is intentionally absent — it matches the
+          // CSS-authored :root values in src/index.css, so there is nothing to
+          // override and no flash to prevent. Each entry below lists only the
+          // tokens that differ from :root (src/lib/themes.test.ts checks that
+          // :root + entry equals the theme in src/lib/themes.ts).
           if (stored && themes[stored]) {
             var tokens = themes[stored];
             var root = document.documentElement.style;
@@ -106,6 +212,22 @@
               if (Object.prototype.hasOwnProperty.call(tokens, key)) {
                 root.setProperty('--' + key, tokens[key]);
               }
+            }
+            // Status-bar color = page background (same conversion as hslToHex
+            // in src/lib/themes.ts). Themes that don't override background
+            // keep the static <meta> value.
+            if (tokens.background) {
+              var p = tokens.background.replace(/%/g, '').split(/\s+/);
+              var hue = +p[0], sat = p[1] / 100, lig = p[2] / 100;
+              var amt = sat * Math.min(lig, 1 - lig);
+              var hex = '#';
+              [0, 8, 4].forEach(function (n) {
+                var k = (n + hue / 30) % 12;
+                var v = lig - amt * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+                hex += ('0' + Math.round(v * 255).toString(16)).slice(-2);
+              });
+              var meta = document.querySelector('meta[name="theme-color"]');
+              if (meta) meta.setAttribute('content', hex);
             }
           }
         } catch (e) { /* localStorage blocked — silently use CSS default */ }

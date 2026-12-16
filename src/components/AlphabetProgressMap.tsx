@@ -13,10 +13,11 @@
  *   onCellPress  — optional tap handler. When undefined the grid is display-only.
  *
  * Mastery colours (per docs/UI.md):
- *   Unseen   → bg-muted          (grey)
- *   Learning → bg-amber-200      (amber)
- *   Review   → bg-blue-200       (blue)
- *   Mastered → bg-green-300      (green)
+ *   Unseen   → bg-status-unseen
+ *   Learning → bg-status-learning
+ *   Review   → bg-status-reviewing
+ *   Mastered → bg-status-mastered
+ * (theme tokens; each stage has a matching -foreground for the kana text)
  */
 
 import { HIRAGANA } from '@/lib/constants/hiragana'
@@ -42,10 +43,10 @@ export interface AlphabetProgressMapProps {
 // ---------------------------------------------------------------------------
 
 const MASTERY_COLOURS: Record<MasteryState, string> = {
-  Unseen: 'bg-muted text-muted-foreground border border-border-strong/40',
-  Learning: 'bg-amber-200 text-amber-900',
-  Review: 'bg-blue-200 text-blue-900',
-  Mastered: 'bg-green-300 text-green-900',
+  Unseen: 'bg-status-unseen text-status-unseen-foreground border border-border-strong/40',
+  Learning: 'bg-status-learning text-status-learning-foreground',
+  Review: 'bg-status-reviewing text-status-reviewing-foreground',
+  Mastered: 'bg-status-mastered text-status-mastered-foreground',
 }
 
 // ---------------------------------------------------------------------------

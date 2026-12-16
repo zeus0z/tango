@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CardTypeB } from '@/features/cards'
 import { NextButton } from './NextButton'
+import { AnswerFooter } from './AnswerFooter'
 import { useAutoAdvance } from '../hooks/useAutoAdvance'
 import { useLessonInProgressFlag } from '../hooks/useLessonInProgressFlag'
 import type { Card } from '@/types'
@@ -107,9 +108,9 @@ export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewPr
   if (!currentCard) return null
 
   return (
-    <div className="flex flex-col w-full min-h-svh">
+    <div className="flex h-dvh-safe w-full flex-col overflow-hidden">
       {/* Header: exit + running count (no fixed total — this loops forever) */}
-      <div className="flex items-center justify-between px-4 pt-safe-or-4 pb-2">
+      <div className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-1 tall:pb-2">
         <button
           type="button"
           onClick={() => navigate('/home')}
@@ -122,7 +123,7 @@ export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewPr
         </span>
       </div>
 
-      <div className="flex flex-col flex-1 items-center justify-start px-4 pt-6 pb-safe-or-6 gap-4">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 min-h-0 flex-col justify-start [justify-content:safe_center] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] gap-3 tall:pt-6 tall:gap-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={currentCard.id + '-' + currentIndex + '-' + reviewedCount}
@@ -135,7 +136,7 @@ export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewPr
             animate="center"
             exit="exit"
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="w-full"
+            className="flex w-full flex-1 min-h-min flex-col"
           >
             <CardTypeB
               card={currentCard}
@@ -145,20 +146,11 @@ export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewPr
           </motion.div>
         </AnimatePresence>
 
-        <AnimatePresence>
-          {showNextButton && (
-            <motion.div
-              key="next-button"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.18 }}
-              className="w-full"
-            >
-              <NextButton onClick={handleNext} disabled={nextDisabled} />
-            </motion.div>
+        <AnswerFooter status={showNextButton ? (pendingWrong ? 'wrong' : 'correct') : null}>
+          {showNextButton && pendingWrong && (
+            <NextButton onClick={handleNext} disabled={nextDisabled} autoFocus />
           )}
-        </AnimatePresence>
+        </AnswerFooter>
       </div>
     </div>
   )

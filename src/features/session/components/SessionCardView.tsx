@@ -41,6 +41,7 @@ import type { TeachingItem } from '../utils/buildSession'
 import { RatingButtons } from './RatingButtons'
 import { t } from '@/lib/constants/strings'
 import { NextButton } from './NextButton'
+import { AnswerFooter } from './AnswerFooter'
 import { SessionProgress } from './SessionProgress'
 import { SessionSummary } from './SessionSummary'
 import { IntroduceCharacter } from './IntroduceCharacter'
@@ -345,11 +346,11 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
   // Render
   // -------------------------------------------------------------------------
   return (
-    <div className="flex flex-col w-full min-h-svh">
+    <div className="flex h-dvh-safe w-full flex-col overflow-hidden">
       <SessionProgress current={progress} total={totalItems} onExit={requestExit} />
       {exitDialog}
 
-      <div className="flex flex-col flex-1 items-center justify-start px-4 pt-6 pb-safe-or-6 gap-4">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 min-h-0 flex-col justify-start [justify-content:safe_center] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] gap-3 tall:pt-6 tall:gap-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`item-${currentIndex}-${requeueCount}`}
@@ -362,7 +363,7 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
             animate="center"
             exit="exit"
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="w-full"
+            className="flex w-full flex-1 min-h-min flex-col"
           >
             {(currentItem.kind === 'introduce' || currentItem.kind === 'introduce-pair') && (
               <IntroduceCharacter
@@ -391,21 +392,15 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
           </motion.div>
         </AnimatePresence>
 
-        {/* Next button (drill answer acknowledgement — no rating in Learn mode) */}
-        <AnimatePresence>
-          {showNextButton && currentItem.kind === 'drill' && (
-            <motion.div
-              key="next-button"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.18 }}
-              className="w-full"
-            >
-              <NextButton onClick={handleDrillNext} disabled={nextDisabled} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Drill footer: Next appears ONLY after a wrong answer (the user must press
+            it). A correct answer shows "Correto!" and auto-advances (useAutoAdvance). */}
+        {currentItem.kind === 'drill' && (
+          <AnswerFooter status={showNextButton ? (pendingWrong ? 'wrong' : 'correct') : null}>
+            {showNextButton && pendingWrong && (
+              <NextButton onClick={handleDrillNext} disabled={nextDisabled} autoFocus />
+            )}
+          </AnswerFooter>
+        )}
       </div>
     </div>
   )
@@ -548,10 +543,10 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   const progress = Math.min(currentIndex, totalCards)
 
   return (
-    <div className="flex flex-col w-full min-h-svh">
+    <div className="flex h-dvh-safe w-full flex-col overflow-hidden">
       <SessionProgress current={progress} total={totalCards} onExit={() => navigate('/home')} />
 
-      <div className="flex flex-col flex-1 items-center justify-start px-4 pt-6 pb-safe-or-6 gap-4">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 min-h-0 flex-col justify-start [justify-content:safe_center] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] gap-3 tall:pt-6 tall:gap-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={currentCard.id + '-' + currentIndex}
@@ -564,7 +559,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
             animate="center"
             exit="exit"
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="w-full"
+            className="flex w-full flex-1 min-h-min flex-col"
           >
             {/* Review modes always use TypeB */}
             <CardTypeB
@@ -575,32 +570,10 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
           </motion.div>
         </AnimatePresence>
 
-        <AnimatePresence>
-          {showRatingButtons && (
-            <motion.div
-              key="rating-buttons"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.18 }}
-              className="w-full"
-            >
-              <RatingButtons onRate={handleRate} disabled={ratingDisabled} />
-            </motion.div>
-          )}
-          {showNextButton && (
-            <motion.div
-              key="next-button"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.18 }}
-              className="w-full"
-            >
-              <NextButton onClick={handleWrongNext} disabled={nextDisabled} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <AnswerFooter status={showNextButton ? 'wrong' : null}>
+          {showRatingButtons && <RatingButtons onRate={handleRate} disabled={ratingDisabled} />}
+          {showNextButton && <NextButton onClick={handleWrongNext} disabled={nextDisabled} autoFocus />}
+        </AnswerFooter>
       </div>
     </div>
   )

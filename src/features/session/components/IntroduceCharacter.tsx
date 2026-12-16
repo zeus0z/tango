@@ -64,22 +64,24 @@ export function IntroduceCharacter({ card, derived, onAdvance }: IntroduceCharac
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="flex flex-col w-full min-h-svh items-center justify-start px-4 pt-10 pb-safe-or-8 gap-6"
+      className="flex flex-col w-full flex-1 min-h-min"
     >
-      {isPair ? (
-        <PairIntro card={card} derived={derived!} />
-      ) : (
-        <SoloIntro card={card} />
-      )}
-
-      {/* Primary CTA */}
-      <Button
-        size="lg"
-        className="w-full min-h-[56px] text-base font-bold rounded-2xl"
-        onClick={onAdvance}
-      >
-        {t.introduce.gotIt}
-      </Button>
+      <div className="my-auto flex w-full flex-col items-center gap-3 tall:gap-6">
+        {isPair ? (
+          <PairIntro card={card} derived={derived!} />
+        ) : (
+          <SoloIntro card={card} />
+        )}
+  
+        {/* Primary CTA */}
+        <Button
+          size="lg"
+          className="w-full shrink-0 min-h-[56px] text-base font-bold rounded-2xl"
+          onClick={onAdvance}
+        >
+          {t.introduce.gotIt}
+        </Button>
+      </div>
     </motion.div>
   )
 }
@@ -103,18 +105,18 @@ function SoloIntro({ card }: { card: Card }) {
       <div
         className={cn(
           'relative flex flex-col items-center justify-center',
-          'py-14 px-4',
+          'py-[clamp(1rem,5dvh,3.5rem)] px-4',
           hasMnemonic && 'md:flex-1',
         )}
       >
         {/* Speaker — top-right of character section */}
         <SpeakerButton character={card.character} romaji={card.romaji} />
 
-        <p lang="ja" className="font-ja text-[9rem] leading-none text-foreground select-none">
+        <p lang="ja" className="font-ja text-[length:clamp(5rem,24dvh,9rem)] leading-none text-foreground select-none">
           {card.character}
         </p>
 
-        <p className="mt-3 text-2xl font-semibold text-muted-foreground tracking-widest">
+        <p className="mt-2 text-2xl font-semibold text-muted-foreground tracking-widest">
           {card.romaji}
         </p>
       </div>
@@ -174,7 +176,7 @@ function PairIntro({ card, derived }: { card: Card; derived: Card }) {
       {/* ── Compound character card: transformation row + mnemonic ─────────── */}
       <div className="w-full rounded-3xl shadow-md border-2 border-border-strong bg-card-bg overflow-hidden">
         {/* Transformation row: base ──arrow──> derived */}
-        <div className="flex items-center justify-center gap-3 px-4 py-8">
+        <div className="flex items-center justify-center gap-3 px-4 py-[clamp(0.75rem,3dvh,2rem)]">
           {/* Base character tile */}
           <CharTile card={card} />
 
@@ -218,7 +220,7 @@ function PairIntro({ card, derived }: { card: Card; derived: Card }) {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, delay: 0.2 }}
-        className="w-full rounded-2xl bg-card px-4 py-4 shadow-sm border-2 border-border-strong flex flex-col gap-2"
+        className="w-full rounded-2xl bg-card px-4 py-3 shadow-sm border-2 border-border-strong flex flex-col gap-1.5 tall:py-4 tall:gap-2"
       >
         {/* Heading: mark + name */}
         <p className="text-sm font-bold text-foreground">
@@ -253,13 +255,13 @@ function CharTile({ card }: { card: Card }) {
         'relative flex-1 rounded-3xl shadow-md border-2 border-border-strong',
         'bg-card-bg',
         'flex flex-col items-center justify-center',
-        'py-8 px-2',
+        'py-[clamp(1rem,3dvh,2rem)] px-2',
         'min-w-0',
       )}
     >
       <SpeakerButton character={card.character} romaji={card.romaji} />
 
-      <p lang="ja" className="font-ja text-7xl leading-none text-foreground select-none">
+      <p lang="ja" className="font-ja text-[length:clamp(3.5rem,11dvh,4.5rem)] leading-none text-foreground select-none">
         {card.character}
       </p>
       <p className="mt-2 text-base font-semibold text-muted-foreground tracking-widest">

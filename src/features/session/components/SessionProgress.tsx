@@ -39,7 +39,7 @@ export function SessionProgress({ current, total, onExit }: SessionProgressProps
       {/* Fill bar */}
       <div className="w-full h-1.5 rounded-full bg-border-strong/25 overflow-hidden">
         <motion.div
-          className="h-full rounded-full bg-primary"
+          className="h-full rounded-full bg-brand-gradient"
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.3, ease: 'easeOut' }}

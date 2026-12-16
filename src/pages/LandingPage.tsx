@@ -43,7 +43,7 @@ export default function LandingPage() {
           {/* Wordmark / app name */}
           <div className="flex flex-col gap-1">
             <div className="flex flex-col items-center gap-0.5">
-              <span lang="ja" className="text-4xl md:text-5xl font-bold font-ja text-primary leading-none">
+              <span lang="ja" className="text-4xl md:text-5xl font-bold font-ja text-brand-gradient leading-none">
                 単語
               </span>
               <span className="text-sm font-semibold tracking-[0.25em] uppercase text-foreground">
@@ -91,10 +91,10 @@ export default function LandingPage() {
         <footer className="flex flex-col items-center gap-3 text-center text-xs text-muted-foreground/50 py-6 px-4">
           <div className="flex flex-col items-center gap-1.5 px-6">
             <Heart
-              className="h-3.5 w-3.5 fill-rose-400 text-rose-400 dark:fill-rose-300 dark:text-rose-300"
+              className="h-3.5 w-3.5 fill-rose-400 text-rose-400"
               aria-hidden="true"
             />
-            <p className="max-w-xs text-[11px] italic leading-relaxed text-rose-400/90 dark:text-rose-300/80">
+            <p className="max-w-xs text-[11px] italic leading-relaxed text-rose-400/90">
               Dedicado à minha noiva, Aléxia, que me inspira a explorar novos
               horizontes e me lembra que a maior aventura da minha vida é
               construí-la ao seu lado.

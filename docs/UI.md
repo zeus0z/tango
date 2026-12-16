@@ -111,12 +111,16 @@ variants={{
 
 ## Mastery State Colours (Progress Map)
 
-| State | Colour | Tailwind class |
-|---|---|---|
-| Unseen | Grey | `bg-muted` |
-| Learning | Amber | `bg-amber-200` |
-| Review | Blue | `bg-blue-200` |
-| Mastered | Green | `bg-green-300` |
+Stage colours are theme tokens (`status-*` + `status-*-foreground`), never hard-coded Tailwind palette classes, so every theme (including dark ones) controls them. Tailwind: `bg-status-learning text-status-learning-foreground`, etc.
+
+| State | Token | Original / Sakura / Torii / Meia-noite | Vibrante |
+|---|---|---|---|
+| Unseen | `status-unseen` | the theme's own `muted` / `muted-foreground` | dark neutral `0 0% 14%` |
+| Learning | `status-learning` | amber (was `bg-amber-200`) | orange `26 95% 54%` |
+| Review | `status-reviewing` | blue (was `bg-blue-200`) | pink `330 72% 46%` |
+| Mastered | `status-mastered` | green (was `bg-green-300`) | purple `284 55% 46%` |
+
+Older themes (Original, Meia-noite, Sakura, Torii) are frozen: a unit test pins every token they had before Vibrante, and the new tokens reproduce the former hard-coded Tailwind classes in HSL. Rating buttons (Hard/Good/Easy chips after an answer) use `rating-hard`, `rating-good`, `rating-easy` (+ `-foreground`) tokens: pastel fills with dark text on light themes, deep tinted fills with light text on dark themes.
 
 ---
 
@@ -161,15 +165,22 @@ Keep toasts brief, non-blocking, and auto-dismissed after 3 seconds.
 - Colour is never the only indicator of state — always pair with text or icon
 - Focus states visible for keyboard users (desktop)
 - Contrast targets (WCAG AA): 4.5:1 normal text, 3:1 large text and UI component boundaries.
-- **Theme-token approach**: every theme in `src/lib/themes.ts` writes its own tokens inline on `<html>` (overriding `src/index.css`), and `index.html` has a hand-synced copy that re-applies the saved theme at startup (Original is not in that table; it matches `:root`). Any token change must be made in all three places (index.css `:root`, themes.ts, index.html). `border-strong` (interactive boundaries, cards) and `success-border` / `danger-border` (feedback borders) are part of every theme.
+- **Theme-token approach**: every theme in `src/lib/themes.ts` writes its own tokens inline on `<html>` (overriding `src/index.css`), and `index.html` has a hand-synced copy that re-applies the saved theme at startup (the default theme, Vibrante, is not in that table; it matches `:root`). Any token change must be made in all three places (index.css `:root`, themes.ts, index.html); `src/lib/themes.test.ts` parses index.html and index.css and fails if they drift from the themes. The inline script also updates `<meta name="theme-color">` from the theme's background, as `applyTheme()` does. `border-strong` (interactive boundaries, cards) and `success-border` / `danger-border` (feedback borders) are part of every theme, as are the `status-*`, `rating-*`, `cta-*`, `milestone-*`, `tone-*`, `heat-*` and `brand-gradient-*` tokens (the `ThemeTokenKey` type forces every theme to define them).
 - Per-theme values (HSL) and measured contrast:
 
 | Theme | page bg / card | muted-foreground (on card / page) | border-strong (on card / page) | success-border / danger-border vs feedback fill |
 |---|---|---|---|---|
+| Vibrante (default, dark) | `0 0% 4%` / `0 0% 8%` | `0 0% 66%` (7.75 / 8.35) | `0 0% 42%` (3.45 / 3.72) | `142 69% 58%` / `0 91% 71%` (dark feedback borders) |
 | Original | `220 14% 96%` / `0 0% 100%` | `220 9% 36%` (7.03 / 6.41) | `220 9% 42%` (5.61 / 5.11) | `142 72% 29%` 4.27 / `0 74% 42%` 4.69 |
 | Meia-noite (dark) | `216 18% 16%` / `217 10% 25%` | `216 10% 75%` (5.73 / 8.00) | `216 10% 58%` (3.40 / 4.75) | `142 69% 58%` 4.49 / `0 91% 71%` 3.62 |
 | Sakura | `0 55% 95%` / `0 45% 99%` | `244 10% 36%` (7.33 / 6.51) | `244 10% 42%` (5.90 / 5.24) | `142 72% 29%` 4.17 / `0 74% 42%` 4.58 |
 | Torii | `30 15% 94%` / `30 20% 99%` | `30 5% 36%` (6.50 / 5.83) | `30 6% 40%` (5.54 / 4.97) | `142 72% 29%` 4.19 / `0 74% 42%` 4.60 |
+
+- **Vibrante** (id `vibrant`, default for users with nothing saved; saved choices, including Original, are kept): dark base inspired by the well-known social-photo-app palette (no brand names or logos). Neutrals `0 0% 4%` page, `0 0% 8%` card, `240 3% 11%` flashcard/popover, text `0 0% 96%`. `primary` is magenta `322 78% 46%` (white text 5.0:1, 3.9:1 against the page as ring/border; hue is far from `danger` red so wrong answers stay distinguishable). Charts reuse the gradient colours. Uses `DARK_FEEDBACK_TOKENS`. Vibrante is treated as dark like Meia-noite (there is no `.dark` class toggle: dark themes are just token sets; `theme-color` / manifest are set to its near-black page colour `#0a0a0a`).
+- **Brand gradient tokens**: `--brand-gradient-from/via/to` (HSL triplets) and `--brand-gradient-scrim` (0-1 alpha of black laid over the gradient). Vibrante: orange `26 95% 54%` to pink `330 75% 47%` to purple `284 60% 45%`, scrim `0.3`. Every other theme sets from = via = to = its `primary` and scrim `0`, i.e. a flat primary, so they look unchanged. Utilities: `bg-brand-gradient` (fills, progress bars, avatar ring), `bg-brand-gradient-cta` (gradient plus scrim, for buttons with text; white text over every stop is >= 4.5:1), `text-brand-gradient` (gradient-clipped text, only on dark/large uses; never orange text on a light surface). Applied sparingly: main Learn CTA on Home, progress bar fills, the `単語` wordmark, and a thin ring around the Home avatar button.
+
+- **Per-theme UI tokens** (so no hard-coded palette classes remain for these): `cta-learn`/`cta-review`/`cta-infinite` (+ `-border`, `-foreground`; `cta-learn-gradient` 1 turns on the gradient layer over the Learn card, `cta-learn-tip` is the helper line colour), `milestone` (+ `-border`, `-foreground`, `-hint`), `tone-good/mid/bad` (score text), `heat-0..4` (study heatmap; heat-0 = empty day). Older themes: green/blue/purple 50/200/900, green 100/300/900/700, green/amber/red 600, green 200..500. Vibrante: gradient Learn card, pink-tinted review card, neutral infinite card, purple milestone, orange-pink-purple heat ramp.
+- Text inputs use `border-border-strong` (not the `input` token), so Vibrante's `input` (`0 0% 21%`) is decorative only.
 
 - Surfaces that sit on the page (cards, inputs, bottom nav, list rows) use `bg-card` + `border-border-strong` (or `/40`-`/60` for decorative groupings); `bg-background` is reserved for the page itself. Unseen cells (`bg-muted`) get a `border-border-strong/40` outline.
 - Hover styles are wrapped in `[@media(hover:hover)]:` so taps on touch devices do not leave a sticky highlight; touch feedback uses `active:`.

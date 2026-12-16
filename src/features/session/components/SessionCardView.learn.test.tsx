@@ -83,6 +83,11 @@ const flush = async () => {
     await Promise.resolve()
   })
 }
+const autoAdvance = async () => {
+  await act(async () => {
+    vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
+  })
+}
 const click = async (name: string | RegExp) => {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name }))
@@ -148,7 +153,8 @@ describe('Learn lesson buffering', () => {
     await act(async () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS * 5)
     })
-    expect(screen.getByRole('button', { name: /Próximo/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Próximo/ })).toHaveFocus() // focus moves to Next after a wrong answer
+    expect(screen.getByRole('status')).toHaveTextContent('Resposta incorreta')
     await click(/Próximo/) // A requeued to the end → plan is now [intro, B, A]
     expect(hoisted.write).not.toHaveBeenCalled()
     await click('right-a') // B
@@ -171,9 +177,9 @@ describe('Learn lesson buffering', () => {
     renderLesson(true)
     await click('intro-a')
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await flush()
     await act(async () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS * 3)
@@ -182,11 +188,14 @@ describe('Learn lesson buffering', () => {
     expect(hoisted.write).toHaveBeenCalledTimes(1)
   })
 
-  it('a manual Next after a correct answer advances immediately, without double advance', async () => {
+  it('a correct answer shows no Next button and advances exactly once on its own', async () => {
     renderLesson()
     await click('intro-a')
     await click('right-a')
-    await click(/Próximo/) // drill B
+    expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // no Next after a correct answer
+    expect(screen.getByRole('status')).toHaveTextContent('Correto!')
+    await autoAdvance() // drill B
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
     await act(async () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS * 3)
     })
@@ -201,9 +210,9 @@ describe('Learn lesson buffering', () => {
     renderLesson()
     await click('intro-a')
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await flush()
 
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
@@ -229,12 +238,13 @@ describe('Learn lesson exit confirmation', () => {
     await act(async () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS * 3)
     })
-    expect(screen.getByRole('button', { name: /Próximo/, hidden: true })).toBeInTheDocument() // did not advance
+    expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // never shown after a correct answer
+    expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Correto!') // still on the feedback: did not advance
     await click('Continuar lição')
     await act(async () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
     })
-    expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // advanced
+    expect(screen.getByRole('status')).toBeEmptyDOMElement() // advanced to drill B (fresh card)
   })
 
   it('leaving from the error screen discards logs that may have landed', async () => {
@@ -243,9 +253,9 @@ describe('Learn lesson exit confirmation', () => {
     const router = renderLesson()
     await click('intro-a')
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await flush()
     await click(/Sair/)
     await click('Sair mesmo assim')
@@ -304,9 +314,9 @@ describe('Learn lesson exit confirmation', () => {
     const router = renderLesson()
     await click('intro-a')
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await click('right-a')
-    await click(/Próximo/)
+    await autoAdvance()
     await flush()
     expect(screen.getByText('Sessão concluída!')).toBeInTheDocument()
     expect(remove.mock.calls.some(([type]) => type === 'beforeunload')).toBe(true)

@@ -7,6 +7,8 @@ export default {
   theme: {
     // Mobile-first: default styles target ≤390px; md: targets desktop
     screens: {
+      // Short-viewport breakpoint: relax compact quiz layouts on tall screens
+      tall: { raw: '(min-height: 760px)' },
       md: '768px',
       lg: '1024px',
       xl: '1280px',
@@ -63,6 +65,70 @@ export default {
         'border-strong': 'hsl(var(--border-strong))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
+        // Progress stages and post-answer rating chips (per-theme tokens)
+        'status-unseen': {
+          DEFAULT: 'hsl(var(--status-unseen))',
+          foreground: 'hsl(var(--status-unseen-foreground))',
+        },
+        'status-learning': {
+          DEFAULT: 'hsl(var(--status-learning))',
+          foreground: 'hsl(var(--status-learning-foreground))',
+        },
+        'status-reviewing': {
+          DEFAULT: 'hsl(var(--status-reviewing))',
+          foreground: 'hsl(var(--status-reviewing-foreground))',
+        },
+        'status-mastered': {
+          DEFAULT: 'hsl(var(--status-mastered))',
+          foreground: 'hsl(var(--status-mastered-foreground))',
+        },
+        'rating-hard': {
+          DEFAULT: 'hsl(var(--rating-hard))',
+          foreground: 'hsl(var(--rating-hard-foreground))',
+        },
+        'rating-good': {
+          DEFAULT: 'hsl(var(--rating-good))',
+          foreground: 'hsl(var(--rating-good-foreground))',
+        },
+        'rating-easy': {
+          DEFAULT: 'hsl(var(--rating-easy))',
+          foreground: 'hsl(var(--rating-easy-foreground))',
+        },
+        // Home cards, milestone banner, score text, study heatmap (per-theme tokens)
+        'cta-learn': {
+          DEFAULT: 'hsl(var(--cta-learn))',
+          border: 'hsl(var(--cta-learn-border))',
+          foreground: 'hsl(var(--cta-learn-foreground))',
+          tip: 'hsl(var(--cta-learn-tip))',
+        },
+        'cta-review': {
+          DEFAULT: 'hsl(var(--cta-review))',
+          border: 'hsl(var(--cta-review-border))',
+          foreground: 'hsl(var(--cta-review-foreground))',
+        },
+        'cta-infinite': {
+          DEFAULT: 'hsl(var(--cta-infinite))',
+          border: 'hsl(var(--cta-infinite-border))',
+          foreground: 'hsl(var(--cta-infinite-foreground))',
+        },
+        milestone: {
+          DEFAULT: 'hsl(var(--milestone))',
+          border: 'hsl(var(--milestone-border))',
+          foreground: 'hsl(var(--milestone-foreground))',
+          hint: 'hsl(var(--milestone-hint))',
+        },
+        tone: {
+          good: 'hsl(var(--tone-good))',
+          mid: 'hsl(var(--tone-mid))',
+          bad: 'hsl(var(--tone-bad))',
+        },
+        heat: {
+          '0': 'hsl(var(--heat-0))',
+          '1': 'hsl(var(--heat-1))',
+          '2': 'hsl(var(--heat-2))',
+          '3': 'hsl(var(--heat-3))',
+          '4': 'hsl(var(--heat-4))',
+        },
         // Chart colours (shadcn expects these)
         chart: {
           '1': 'hsl(var(--chart-1))',
@@ -71,6 +137,14 @@ export default {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
+      },
+      backgroundImage: {
+        // Brand gradient (flat primary on every theme except Vibrante).
+        'brand-gradient':
+          'linear-gradient(90deg, hsl(var(--brand-gradient-from)), hsl(var(--brand-gradient-via)), hsl(var(--brand-gradient-to)))',
+        // Same gradient under a black scrim, for buttons carrying white text.
+        'brand-gradient-cta':
+          'linear-gradient(hsl(0 0% 0% / var(--brand-gradient-scrim)), hsl(0 0% 0% / var(--brand-gradient-scrim))), linear-gradient(90deg, hsl(var(--brand-gradient-from)), hsl(var(--brand-gradient-via)), hsl(var(--brand-gradient-to)))',
       },
       fontFamily: {
         // CJK-first stack for Japanese characters

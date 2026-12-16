@@ -24,8 +24,8 @@ export function RatingButtons({ onRate, disabled = false }: RatingButtonsProps) 
         onClick={() => onRate('Hard')}
         className={cn(
           'flex-1 min-h-[56px] rounded-2xl font-semibold text-sm',
-          'bg-red-100 text-red-800 border border-red-200',
-          'active:bg-red-200 active:scale-95 transition-transform duration-75',
+          'bg-rating-hard text-rating-hard-foreground border border-rating-hard-foreground/25',
+          'active:opacity-80 active:scale-95 transition-transform duration-75',
           'disabled:opacity-50 disabled:pointer-events-none',
         )}
       >
@@ -39,8 +39,8 @@ export function RatingButtons({ onRate, disabled = false }: RatingButtonsProps) 
         onClick={() => onRate('Good')}
         className={cn(
           'flex-1 min-h-[56px] rounded-2xl font-semibold text-sm',
-          'bg-amber-100 text-amber-800 border border-amber-200',
-          'active:bg-amber-200 active:scale-95 transition-transform duration-75',
+          'bg-rating-good text-rating-good-foreground border border-rating-good-foreground/25',
+          'active:opacity-80 active:scale-95 transition-transform duration-75',
           'disabled:opacity-50 disabled:pointer-events-none',
         )}
       >
@@ -54,8 +54,8 @@ export function RatingButtons({ onRate, disabled = false }: RatingButtonsProps) 
         onClick={() => onRate('Easy')}
         className={cn(
           'flex-1 min-h-[56px] rounded-2xl font-semibold text-sm',
-          'bg-green-100 text-green-800 border border-green-200',
-          'active:bg-green-200 active:scale-95 transition-transform duration-75',
+          'bg-rating-easy text-rating-easy-foreground border border-rating-easy-foreground/25',
+          'active:opacity-80 active:scale-95 transition-transform duration-75',
           'disabled:opacity-50 disabled:pointer-events-none',
         )}
       >

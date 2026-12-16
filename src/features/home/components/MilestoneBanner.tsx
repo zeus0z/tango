@@ -67,8 +67,8 @@ export function MilestoneBanner({ progress }: MilestoneBannerProps) {
       }
       className={cn(
         'w-full rounded-xl px-4 py-3 text-left',
-        'bg-green-100 text-green-900',
-        'border border-green-300',
+        'bg-milestone text-milestone-foreground',
+        'border border-milestone-border',
         'active:brightness-95',
         'transition-colors duration-150',
       )}
@@ -76,7 +76,7 @@ export function MilestoneBanner({ progress }: MilestoneBannerProps) {
       <p className="text-sm font-semibold">
         {t.milestone.completedBanner(t.milestone.formatGroupLabel(banner))}
       </p>
-      <p className="mt-0.5 text-xs text-green-700">{t.milestone.tapToDismiss}</p>
+      <p className="mt-0.5 text-xs text-milestone-hint">{t.milestone.tapToDismiss}</p>
     </button>
   )
 }

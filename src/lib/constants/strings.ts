@@ -100,6 +100,8 @@ export const t = {
 
   // ── Session page ──────────────────────────────────────────────────────────
   session: {
+    correctFeedback: 'Correto!',
+    wrongFeedback: 'Resposta incorreta',
     loadingSession: 'Carregando sessão…',
     buildingSession: 'Preparando sua sessão…',
     failedToLoad: (message: string) => `Erro ao carregar sessão: ${message}`,

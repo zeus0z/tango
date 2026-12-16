@@ -95,7 +95,8 @@ describe('wrong-answer requeue with real CardTypeA', () => {
     // Now い is shown; its grid must accept a tap and report the answer.
     expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument()
     await tap(screen.getByRole('button', { name: 'i', exact: true })) // correct for い
-    expect(screen.getByRole('button', { name: /Próximo/ })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Correto!')
+    expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // correct → auto-advance, no Next
   })
 })
 
@@ -115,6 +116,7 @@ describe('wrong-answer requeue with real CardTypeB', () => {
 
     await waitFor(() => expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument())
     fireEvent.click(tiles().find((b) => b.textContent?.includes('い'))!) // correct for い
-    expect(await screen.findByRole('button', { name: /Próximo/ })).toBeInTheDocument()
+    expect(await screen.findByText('Correto!')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // correct → auto-advance, no Next
   })
 })
