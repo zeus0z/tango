@@ -4,6 +4,13 @@ import { CharacterDetailDialog } from './CharacterDetailDialog'
 import type { ProgressRow } from '../services/progress.service'
 import { t } from '@/lib/constants/strings'
 
+// The dialog imports the known-kana service, which pulls in the real Supabase
+// client; CI has no VITE_SUPABASE_URL, so stub it out.
+vi.mock('@/lib/supabase', async () => {
+  const { createSupabaseMock } = await import('@/test/supabase-mock')
+  return { supabase: createSupabaseMock({}) }
+})
+
 const row = (over: Partial<ProgressRow> = {}): ProgressRow => ({
   character: 'ぬ',
   romaji: 'nu',
