@@ -210,7 +210,8 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
     if (currentItem.kind === 'introduce') {
       introduced.push(currentItem.card.id)
     } else if (currentItem.kind === 'introduce-pair') {
-      introduced.push(currentItem.card.id)
+      // A known/already-seen base is only the reference: just the derived kana is new.
+      if (!currentItem.baseKnown) introduced.push(currentItem.card.id)
       introduced.push(currentItem.derivedCard.id)
     }
 

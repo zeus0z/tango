@@ -151,3 +151,26 @@ export const HIRAGANA: HiraganaChar[] = [
 
 /** @todo Populate once katakana curriculum is added (post-MVP). */
 export const KATAKANA: HiraganaChar[] = []
+
+// ---------------------------------------------------------------------------
+// Row labels for the "Marcar os que já sei" chips (one per group_name)
+// ---------------------------------------------------------------------------
+
+export const GROUP_ROW_LABELS: Record<string, string> = {
+  vowel: 'あ行',
+  'k-group': 'か行',
+  's-group': 'さ行',
+  't-group': 'た行',
+  'n-group': 'な行',
+  'h-group': 'は行',
+  'm-group': 'ま行',
+  'y-group': 'や行',
+  'r-group': 'ら行',
+  'w-group': 'わ行',
+  n: 'ん',
+  'g-group': 'が行',
+  'z-group': 'ざ行',
+  'd-group': 'だ行',
+  'b-group': 'ば行',
+  'p-group': 'ぱ行',
+}

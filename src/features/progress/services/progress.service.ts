@@ -11,7 +11,7 @@
  */
 
 import { supabase } from '@/lib/supabase'
-import type { FsrsState } from '@/types'
+import type { CardSource, FsrsState } from '@/types'
 
 // ---------------------------------------------------------------------------
 // Return types
@@ -29,6 +29,8 @@ export interface ProgressRow {
   reps: number
   lapses: number
   last_review: string | null
+  /** 'known' = marked as "já sei" by the user; 'learned' (default) = created by a lesson/review. */
+  source: CardSource
 }
 
 export interface DayCount {
@@ -63,7 +65,7 @@ export async function fetchProgressData(userId: string): Promise<ProgressRow[]> 
   const { data, error } = await supabase
     .from('user_card_progress')
     .select(
-      'id, card_id, state, stability, due, reps, lapses, last_review, cards(character, romaji, group_name, genki_order)',
+      'id, card_id, state, stability, due, reps, lapses, last_review, source, cards(character, romaji, group_name, genki_order)',
     )
     .eq('user_id', userId)
 
@@ -78,6 +80,7 @@ export async function fetchProgressData(userId: string): Promise<ProgressRow[]> 
     reps: number
     lapses: number
     last_review: string | null
+    source: CardSource
     cards: { character: string; romaji: string; group_name: string; genki_order: number } | { character: string; romaji: string; group_name: string; genki_order: number }[] | null
   }>
 
@@ -98,6 +101,7 @@ export async function fetchProgressData(userId: string): Promise<ProgressRow[]> 
       reps: row.reps,
       lapses: row.lapses,
       last_review: row.last_review,
+      source: row.source,
     })
   }
   return result

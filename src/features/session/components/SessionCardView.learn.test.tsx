@@ -61,10 +61,10 @@ const PLAN: TeachingItem[] = [
   { kind: 'drill', card: card('a'), cardType: 'B' },
 ]
 
-function renderLesson(strict = false) {
+function renderLesson(strict = false, plan: TeachingItem[] = PLAN) {
   const router = createMemoryRouter(
     [
-      { path: '/session', element: <SessionCardView mode="learn" teachingPlan={PLAN} userId="u1" /> },
+      { path: '/session', element: <SessionCardView mode="learn" teachingPlan={plan} userId="u1" /> },
       { path: '/home', element: <div>HOME-PAGE</div> },
     ],
     { initialEntries: ['/session'] },
@@ -144,6 +144,32 @@ describe('Learn lesson buffering', () => {
     expect(hoisted.persistReview).not.toHaveBeenCalled()
     expect(useAppStore.getState().reviewedToday).toBe(2)
     expect(useAppStore.getState().learnedToday).toBe(1)
+  })
+
+  it('counts only the derived kana as new for an introduce-pair whose base is already known', async () => {
+    const pairPlan: TeachingItem[] = [
+      { kind: 'introduce-pair', card: card('base'), derivedCard: card('der'), baseKnown: true },
+      { kind: 'drill', card: card('der'), cardType: 'A' },
+    ]
+    renderLesson(false, pairPlan)
+    await click('intro-base')
+    await click('right-der')
+    await autoAdvance()
+    await flush()
+    expect(useAppStore.getState().learnedToday).toBe(1)
+  })
+
+  it('counts both kana of a normal introduce-pair as new', async () => {
+    const pairPlan: TeachingItem[] = [
+      { kind: 'introduce-pair', card: card('base'), derivedCard: card('der') },
+      { kind: 'drill', card: card('der'), cardType: 'A' },
+    ]
+    renderLesson(false, pairPlan)
+    await click('intro-base')
+    await click('right-der')
+    await autoAdvance()
+    await flush()
+    expect(useAppStore.getState().learnedToday).toBe(2)
   })
 
   it('wrong answer does not auto-advance; Next requeues it and the lesson still finishes', async () => {

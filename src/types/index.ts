@@ -1,5 +1,6 @@
 export type {
   FsrsState,
+  CardSource,
   Rating,
   Card,
   CardProgress,

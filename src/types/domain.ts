@@ -10,6 +10,12 @@
 /** FSRS card state — mirrors the `state` column in `user_card_progress`. */
 export type FsrsState = 'New' | 'Learning' | 'Review' | 'Relearning'
 
+/**
+ * Where a `user_card_progress` row came from (the `source` column): 'learned' = created by a
+ * lesson/review (default), 'known' = the user marked the kana as "já sei".
+ */
+export type CardSource = 'learned' | 'known'
+
 /** Review rating — mirrors the `rating` column in `review_logs`. */
 export type Rating = 'Again' | 'Hard' | 'Good' | 'Easy'
 
@@ -61,6 +67,8 @@ export interface CardProgress {
   state: FsrsState
   /** ISO-8601 timestamp or null if the card has never been reviewed. */
   last_review: string | null
+  /** DB default 'learned'; 'known' = marked "já sei" by the user. */
+  source: CardSource
 }
 
 /** Mirrors the `review_logs` table. Append-only review history. */

@@ -184,6 +184,29 @@ export const t = {
     loading: 'Carregando…',
   },
 
+  // ── "Hiragana que já sei" (edit mode on the Progress map + detail dialog) ─
+  knownKana: {
+    editButton: 'Marcar os que já sei',
+    editModeLabel: 'Modo de edição',
+    editNoteLead: 'Toque nos hiragana que você ',
+    editNoteEmphasis: 'já sabe',
+    editNoteTail: '. Eles serão pulados em Aprender e revisados de vez em quando.',
+    rowChipsAriaLabel: 'Marcar uma linha inteira',
+    cancel: 'Cancelar',
+    save: 'Salvar',
+    saveWithCount: (n: number) => `Salvar (${n})`,
+    savedToast: (n: number) =>
+      n === 1 ? '1 hiragana marcado como já sei' : `${n} hiragana marcados como já sei`,
+    saveError: 'Não foi possível salvar. Tente novamente.',
+    selectedAriaLabel: 'marcado como já sei',
+    knowThis: 'Já sei este',
+    knowThisHint: 'Será pulado em Aprender e revisado em alguns dias.',
+    markedNote: 'Marcado como "já sei". Será revisado em breve.',
+    undo: 'Desfazer',
+    undoError: 'Não foi possível desfazer. Tente novamente.',
+    undoBlocked: 'Não foi possível desfazer: este hiragana já foi revisado.',
+  },
+
   // ── Character detail dialog ───────────────────────────────────────────────
   characterDetail: {
     characterAriaLabel: (character: string) => `Caractere: ${character}`,

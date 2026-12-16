@@ -157,6 +157,7 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 - Tap any character to see its mastery state and next review date
 - Study history: cards reviewed per day (calendar heatmap style)
 - Weak cards section: characters with lowest retention rate
+- **Mark known kana** (Option B): the hiragana map has a "Marcar os que já sei" toggle that switches it to a selectable grid (row chips あ行…ぱ行 as shortcuts, sticky Cancelar / Salvar (n) bar). Kana already Revisando/Dominado are dimmed and not selectable; Aprendendo kana can be promoted. Dakuten/handakuten tiles are markable. The detail dialog of an unseen kana has "Já sei este" (saves immediately); a known-but-never-reviewed kana shows next review + stability instead of fake stats, plus "Desfazer". Known kana are scheduled 3-14 days out, skipped by Learn, and reviewed normally in Review All / Infinite Review. See DATABASE.md "Known kana". No Home first-run hint (the mock has none).
 
 ---
 

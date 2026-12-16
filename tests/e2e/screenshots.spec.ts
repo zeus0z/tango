@@ -287,3 +287,81 @@ test.describe('@screenshot account-page', () => {
     })
   })
 })
+
+/**
+ * "Hiragana que já sei" (Option B): edit mode on the Progress map + the
+ * character dialog. Default fixtures give あ/い (Revisando, dimmed in edit
+ * mode), う (Aprendendo, promotable) and everything else unseen. The
+ * known-kana state is a `source: 'known'` row that was never reviewed.
+ */
+const KNOWN_ROW = {
+  id: 'pk1',
+  card_id: 'c9',
+  state: 'Review',
+  stability: 14,
+  due: new Date(Date.now() + 9 * 86_400_000).toISOString(),
+  reps: 1,
+  lapses: 0,
+  last_review: new Date().toISOString(),
+  source: 'known',
+  cards: { character: 'ぬ', romaji: 'nu', group_name: 'n-group', genki_order: 23 },
+}
+
+test.describe('@screenshot known-kana', () => {
+  test('capture progress edit mode with a selection', async ({ authedPage }, testInfo) => {
+    await authedPage.goto('/progress')
+    await authedPage.getByRole('button', { name: 'Marcar os que já sei' }).click()
+    await expect(authedPage.getByText('Modo de edição')).toBeVisible()
+    // Focus moves into the edit UI (the toggle button is gone)...
+    await expect(authedPage.locator('[tabindex="-1"]', { hasText: 'já sabe' })).toBeFocused()
+    // Salvar is disabled until something is picked.
+    await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+
+    // Row shortcut (か行) + a single tile (う is Aprendendo) + a handakuten tile.
+    await authedPage.getByRole('button', { name: 'か行' }).click()
+    await authedPage.getByRole('gridcell', { name: /^う \(u\)/ }).click()
+    await authedPage.getByRole('gridcell', { name: /^ぱ \(pa\)/ }).click()
+    // Revisando kana are dimmed and not selectable.
+    await expect(authedPage.getByRole('gridcell', { name: /^あ \(a\)/ })).toBeDisabled()
+    await expect(authedPage.getByRole('button', { name: 'Salvar (7)' })).toBeEnabled()
+
+    await authedPage.waitForLoadState('networkidle')
+    await authedPage.screenshot({
+      path: `screenshots/progress-known-edit-${testInfo.project.name}.png`,
+      fullPage: true,
+    })
+
+    // Cancelar leaves edit mode without saving.
+    await authedPage.getByRole('button', { name: 'Cancelar' }).click()
+    // ...and returns to the toggle button on exit.
+    await expect(authedPage.getByRole('button', { name: 'Marcar os que já sei' })).toBeFocused()
+    await expect(authedPage.getByRole('button', { name: 'Marcar os que já sei' })).toBeVisible()
+  })
+
+  test('capture dialog for an unseen kana ("Já sei este")', async ({ authedPage }, testInfo) => {
+    await authedPage.goto('/progress')
+    await authedPage.getByRole('gridcell', { name: /^ぬ \(nu\)/ }).click()
+    await expect(authedPage.getByRole('button', { name: 'Já sei este' })).toBeVisible()
+    await authedPage.screenshot({
+      path: `screenshots/progress-known-dialog-unseen-${testInfo.project.name}.png`,
+      fullPage: true,
+    })
+  })
+})
+
+test.describe('@screenshot known-kana-marked', () => {
+  test.use({ mockTables: { user_card_progress: [KNOWN_ROW] } })
+
+  test('capture dialog for a known, never-reviewed kana ("Desfazer")', async ({ authedPage }, testInfo) => {
+    await authedPage.goto('/progress')
+    await authedPage.getByRole('gridcell', { name: /^ぬ \(nu\)/ }).click()
+    await expect(authedPage.getByRole('button', { name: 'Desfazer' })).toBeVisible()
+    // Fake stats are hidden; next review + stability are shown instead.
+    await expect(authedPage.getByRole('dialog').getByText('Precisão')).toHaveCount(0)
+    await expect(authedPage.getByText('14.0d')).toBeVisible()
+    await authedPage.screenshot({
+      path: `screenshots/progress-known-dialog-known-${testInfo.project.name}.png`,
+      fullPage: true,
+    })
+  })
+})

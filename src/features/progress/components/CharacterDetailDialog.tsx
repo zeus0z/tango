@@ -9,6 +9,8 @@
  *   - Next review date (relative)
  *   - Reps + lapses + accuracy (from review_logs if available)
  *   - "Not seen yet" state for unseen cards
+ *   - "Já sei este" (unseen) / "Desfazer" (known, never reviewed). A known kana that was
+ *     never reviewed hides reps/errors/accuracy and shows next review + stability instead.
  */
 
 import {
@@ -19,7 +21,10 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import type { MasteryState } from '@/types'
+import { Button } from '@/components/ui/button'
+import { Check } from 'lucide-react'
 import type { ProgressRow } from '../services/progress.service'
+import { isUndoableKnown } from '../services/knownKana.service'
 import { cn } from '@/lib/utils'
 import { t } from '@/lib/constants/strings'
 
@@ -34,6 +39,12 @@ interface CharacterDetailDialogProps {
   progressRow: ProgressRow | undefined
   /** Precomputed mastery state (from the map). */
   mastery: MasteryState
+  /** Marks this (unseen) character as already known. Omit to hide the button. */
+  onMarkKnown?: () => void
+  /** Undoes a "já sei" mark. Only offered while the row is an unreviewed known row. */
+  onUndoKnown?: () => void
+  /** True while a mark/undo request is in flight (disables the buttons). */
+  busy?: boolean
   /** Call to close the dialog. */
   onClose: () => void
 }
@@ -79,6 +90,9 @@ export function CharacterDetailDialog({
   character,
   progressRow,
   mastery,
+  onMarkKnown,
+  onUndoKnown,
+  busy = false,
   onClose,
 }: CharacterDetailDialogProps) {
   const isOpen = character !== null
@@ -86,6 +100,8 @@ export function CharacterDetailDialog({
   if (!isOpen) return null
 
   const isSeen = mastery !== 'Unseen'
+  // Marked as "já sei" and never really reviewed: reps/lapses/accuracy would be fake.
+  const isKnownUnreviewed = isUndoableKnown(progressRow)
   const accuracy = progressRow
     ? formatAccuracy(
         progressRow.reps - progressRow.lapses,
@@ -148,7 +164,8 @@ export function CharacterDetailDialog({
                     </span>
                   </div>
 
-                  {/* Stats grid */}
+                  {/* Stats grid — hidden for a known-but-never-reviewed kana (no fake 100%) */}
+                  {!isKnownUnreviewed && (
                   <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/50 p-3 text-center">
                     <div>
                       <p className="text-lg font-bold text-foreground">{progressRow.reps}</p>
@@ -163,6 +180,7 @@ export function CharacterDetailDialog({
                       <p className="text-xs text-muted-foreground">{t.characterDetail.accuracy}</p>
                     </div>
                   </div>
+                  )}
 
                   {/* Stability */}
                   <div className="flex items-center justify-between text-sm">
@@ -171,6 +189,18 @@ export function CharacterDetailDialog({
                       {progressRow.stability.toFixed(1)}d
                     </span>
                   </div>
+
+                  {isKnownUnreviewed && (
+                    <div className="flex items-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-[13px] text-accent-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-4 w-4 flex-none items-center justify-center rounded-full bg-success text-success-foreground"
+                      >
+                        <Check className="h-2.5 w-2.5" strokeWidth={4} />
+                      </span>
+                      {t.knownKana.markedNote}
+                    </div>
+                  )}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
@@ -180,6 +210,35 @@ export function CharacterDetailDialog({
             </div>
           </DialogDescription>
         </DialogHeader>
+
+        {/* "Já sei este": unseen kana can be marked as known right away. */}
+        {!isSeen && onMarkKnown && (
+          <div className="flex flex-col gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-[52px] w-full rounded-xl border-primary text-base font-semibold text-accent-foreground"
+              disabled={busy}
+              onClick={onMarkKnown}
+            >
+              {t.knownKana.knowThis}
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">{t.knownKana.knowThisHint}</p>
+          </div>
+        )}
+
+        {/* "Desfazer": only while it is still an unreviewed known row. */}
+        {isKnownUnreviewed && onUndoKnown && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full text-muted-foreground"
+            disabled={busy}
+            onClick={onUndoKnown}
+          >
+            {t.knownKana.undo}
+          </Button>
+        )}
       </DialogContent>
     </Dialog>
   )

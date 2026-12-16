@@ -1,6 +1,9 @@
 /**
  * /progress — Progress & stats dashboard.
  *
+ * Edit mode ("Marcar os que já sei"): the map becomes a selectable grid; Salvar upserts the
+ * picked kana as known (source='known') in one batch. See docs/FEATURES.md.
+ *
  * Sections:
  *   1. Interactive alphabet progress map (AlphabetProgressMap size="lg")
  *      Tapping a character opens CharacterDetailDialog.
@@ -11,7 +14,10 @@
  * Auth via useAuth — userId gates all queries.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { Pencil } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import Layout from '@/components/Layout'
 import PageTransition from '@/components/PageTransition'
 import AlphabetProgressMap from '@/components/AlphabetProgressMap'
@@ -20,6 +26,10 @@ import {
   useProgressMap,
   useStudyHistory,
   useWeakCards,
+  useMarkKnown,
+  useUnmarkKnown,
+  KnownKanaIntro,
+  KnownKanaSaveBar,
   CharacterDetailDialog,
   StudyHeatmap,
   WeakCardsList,
@@ -61,6 +71,83 @@ export default function ProgressPage() {
     ? (masteryMap[selectedChar] ?? 'Unseen')
     : 'Unseen'
 
+  // -- Edit mode ("Marcar os que já sei") ------------------------------------
+  const [editing, setEditing] = useState(false)
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
+  const markKnown = useMarkKnown(userId)
+  const unmarkKnown = useUnmarkKnown(userId)
+
+  // Focus: entering edit mode moves focus to the intro note (the toggle button disappears);
+  // leaving it (Cancelar / Salvar) returns focus to the "Marcar os que já sei" button.
+  const editButtonRef = useRef<HTMLButtonElement>(null)
+  const introRef = useRef<HTMLDivElement>(null)
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (editing) introRef.current?.focus()
+    else if (wasEditing.current) editButtonRef.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
+
+  // Only Unseen / Learning kana can be picked: Revisando / Dominado are already in review.
+  const isSelectable = (character: string) => {
+    const m = masteryMap[character] ?? 'Unseen'
+    return m === 'Unseen' || m === 'Learning'
+  }
+
+  const startEditing = () => {
+    setPending(new Set())
+    setEditing(true)
+  }
+  const stopEditing = () => {
+    setEditing(false)
+    setPending(new Set())
+  }
+  const toggleOne = (character: string) =>
+    setPending((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(character)) next.add(character)
+      return next
+    })
+  const toggleRow = (characters: string[], select: boolean) =>
+    setPending((prev) => {
+      const next = new Set(prev)
+      for (const c of characters) {
+        if (select) next.add(c)
+        else next.delete(c)
+      }
+      return next
+    })
+
+  const savePending = async () => {
+    const characters = [...pending]
+    try {
+      const saved = await markKnown.mutateAsync(characters)
+      toast.success(t.knownKana.savedToast(saved))
+      stopEditing()
+    } catch {
+      toast.error(t.knownKana.saveError)
+    }
+  }
+
+  const markSelectedKnown = async () => {
+    if (!selectedChar) return
+    try {
+      await markKnown.mutateAsync([selectedChar])
+    } catch {
+      toast.error(t.knownKana.saveError)
+    }
+  }
+  const undoSelectedKnown = async () => {
+    if (!selectedChar) return
+    try {
+      const removed = await unmarkKnown.mutateAsync(selectedChar)
+      // The server guards (known, never reviewed) can disagree with a stale screen.
+      if (!removed) toast.error(t.knownKana.undoBlocked)
+    } catch {
+      toast.error(t.knownKana.undoError)
+    }
+  }
+
   // -------------------------------------------------------------------------
 
   return (
@@ -77,7 +164,37 @@ export default function ProgressPage() {
 
           {/* ── Section 1: Alphabet map ─────────────────────────────────── */}
           <section className="flex flex-col gap-3">
-            <SectionHeader title={t.progress.hiraganaMap} />
+            <div className="flex items-center justify-between gap-2">
+              <SectionHeader title={t.progress.hiraganaMap} />
+              {editing ? (
+                <span className="text-xs font-semibold text-cta-learn-tip">
+                  {t.knownKana.editModeLabel}
+                </span>
+              ) : (
+                !mapLoading && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-9 gap-2 rounded-lg px-3 text-[13px]"
+                    ref={editButtonRef}
+                    onClick={startEditing}
+                  >
+                    <Pencil aria-hidden="true" />
+                    {t.knownKana.editButton}
+                  </Button>
+                )
+              )}
+            </div>
+            {editing && (
+              <div ref={introRef} tabIndex={-1} className="outline-none">
+                <KnownKanaIntro
+                  selected={pending}
+                  isSelectable={isSelectable}
+                  onToggleRow={toggleRow}
+                />
+              </div>
+            )}
             {mapLoading ? (
               <div className="flex justify-center py-8">
                 <span className="text-sm text-muted-foreground">{t.progress.loadingMap}</span>
@@ -87,11 +204,16 @@ export default function ProgressPage() {
                 progress={masteryMap}
                 size="lg"
                 onCellPress={setSelectedChar}
+                edit={
+                  editing
+                    ? { selected: pending, isSelectable, onToggle: toggleOne }
+                    : undefined
+                }
               />
             )}
 
             {/* Legend */}
-            {!mapLoading && (
+            {!mapLoading && !editing && (
               <div className="flex flex-wrap justify-center gap-3 pt-1">
                 {(['Unseen', 'Learning', 'Review', 'Mastered'] as MasteryState[]).map((state) => {
                   const colours: Record<MasteryState, string> = {
@@ -149,11 +271,24 @@ export default function ProgressPage() {
           </section>
         </div>
 
+        {/* ── Edit mode: sticky Cancelar / Salvar (n) ────────────────────── */}
+        {editing && (
+          <KnownKanaSaveBar
+            count={pending.size}
+            saving={markKnown.isPending}
+            onCancel={stopEditing}
+            onSave={() => void savePending()}
+          />
+        )}
+
         {/* ── Character detail dialog ────────────────────────────────────── */}
         <CharacterDetailDialog
           character={selectedChar}
           progressRow={selectedProgress}
           mastery={selectedMastery}
+          busy={markKnown.isPending || unmarkKnown.isPending}
+          onMarkKnown={() => void markSelectedKnown()}
+          onUndoKnown={() => void undoSelectedKnown()}
           onClose={() => setSelectedChar(null)}
         />
       </Layout>

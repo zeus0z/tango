@@ -24,12 +24,16 @@ export interface QueryResult {
   error: { message: string } | null
 }
 
-export type ResultsByTable = Record<string, QueryResult>
+/**
+ * A table maps to one result (returned for every call) or to a list: the Nth `from(table)` call
+ * gets the Nth result and the last one repeats. Use `rpc:<fn>` keys for `supabase.rpc(fn)`.
+ */
+export type ResultsByTable = Record<string, QueryResult | QueryResult[]>
 
 /** Chain methods used across the services — all return the builder itself. */
 const CHAIN_METHODS = [
   'select', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte',
-  'in', 'is', 'not', 'match', 'order', 'limit', 'delete',
+  'in', 'is', 'not', 'match', 'order', 'limit', 'delete', 'upsert', 'update', 'insert',
 ] as const
 
 function createBuilder(result: QueryResult): Record<string, unknown> {
@@ -43,9 +47,19 @@ function createBuilder(result: QueryResult): Record<string, unknown> {
 }
 
 export function createSupabaseMock(resultsByTable: ResultsByTable) {
+  // Keyed by the list itself, so a test that assigns a fresh list starts counting from 0.
+  const calls = new WeakMap<QueryResult[], number>()
+  const resultFor = (key: string): QueryResult => {
+    const entry = resultsByTable[key]
+    if (Array.isArray(entry)) {
+      const n = calls.get(entry) ?? 0
+      calls.set(entry, n + 1)
+      return entry[Math.min(n, entry.length - 1)] ?? { data: [], error: null }
+    }
+    return entry ?? { data: [], error: null }
+  }
   return {
-    from: vi.fn((table: string) =>
-      createBuilder(resultsByTable[table] ?? { data: [], error: null }),
-    ),
+    from: vi.fn((table: string) => createBuilder(resultFor(table))),
+    rpc: vi.fn((fn: string) => createBuilder(resultFor('rpc:' + fn))),
   }
 }

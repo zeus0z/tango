@@ -1,5 +1,5 @@
 export { t } from './strings'
-export { HIRAGANA, KATAKANA, GENKI_ORDER } from './hiragana'
+export { HIRAGANA, KATAKANA, GENKI_ORDER, GROUP_ROW_LABELS } from './hiragana'
 export type { HiraganaChar } from './hiragana'
 export { getDistractors } from './distractors'
 export { DIACRITICS } from './diacritics'
