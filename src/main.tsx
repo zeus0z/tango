@@ -6,6 +6,8 @@ import { Toaster } from '@/components/ui/toaster'
 import { queryClient } from '@/lib/queryClient'
 import App from '@/App'
 import './index.css'
+import { registerAppUpdates } from '@/lib/pwa/updateApp'
+import { installChunkReloadHandler } from '@/lib/pwa/chunkReload'
 
 // ── Japanese fonts ────────────────────────────────────────────────────────
 // Noto Sans JP is the default; load it eagerly so the baseline is always
@@ -24,6 +26,9 @@ const _persistedFontId = getPersistedFontId()
 if (_persistedFontId !== DEFAULT_FONT_ID) {
   void loadFont(_persistedFontId)
 }
+
+installChunkReloadHandler()
+if (import.meta.env.PROD) registerAppUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

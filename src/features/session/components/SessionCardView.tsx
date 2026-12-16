@@ -35,6 +35,8 @@ import {
 } from '../utils/saveLesson'
 import { useAutoAdvance } from '../hooks/useAutoAdvance'
 import { useLessonExitGuard } from '../hooks/useLessonExitGuard'
+import { useLessonInProgressFlag } from '../hooks/useLessonInProgressFlag'
+import { trackPending } from '@/lib/pwa/lessonState'
 import type { TeachingItem } from '../utils/buildSession'
 import { RatingButtons } from './RatingButtons'
 import { t } from '@/lib/constants/strings'
@@ -136,17 +138,22 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
       onLeave: () => {
         const writes = writesRef.current
         if (phase !== 'error' || !writes) return
-        void (async () => {
+        // Tracked so a pending PWA update waits for the discard to finish.
+        void trackPending((async () => {
           // If the save actually landed the logs are kept; refresh the caches.
           if ((await discardLessonLogs(writes)) === 'landed') {
             void queryClient.invalidateQueries({ queryKey: ['home'] })
             void queryClient.invalidateQueries({ queryKey: ['progress'] })
             void queryClient.invalidateQueries({ queryKey: ['session', 'learnt-counts'] })
           }
-        })()
+        })())
       },
     },
   )
+
+  // Hold the PWA-update flag for the whole lesson view (declared after the guard
+  // so the guard's beforeunload handler is removed first on unmount).
+  useLessonInProgressFlag()
 
   // -------------------------------------------------------------------------
   // Finish the lesson: save the whole buffer in one go. Retryable.
@@ -410,6 +417,8 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
 
 function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionProps) {
   const navigate = useNavigate()
+  // Hold the PWA-update flag while this review session is open.
+  useLessonInProgressFlag()
   const [queue, setQueue] = useState<Card[]>(initialQueue)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showRatingButtons, setShowRatingButtons] = useState(false)

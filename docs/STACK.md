@@ -56,6 +56,26 @@ Configured via `vite-plugin-pwa`. The app must:
 - Cache card assets and core UI for offline use
 - Show a custom splash screen and app icon
 
+### PWA updates
+
+`registerType: 'prompt'` + `injectRegister: false`: the new service worker waits until
+`src/lib/pwa/updateApp.ts` (called from `main.tsx`, production only) activates it with
+`updateSW(true)` (activate + reload).
+- Applied immediately when it is safe; otherwise deferred until it is. "Safe" =
+  `isLessonInProgress()` (`src/lib/pwa/lessonState.ts`) is false: the flag is false AND no tracked work is pending.
+- The flag is held by `useLessonInProgressFlag` for the whole lifetime of the Learn view (first card
+  through the summary screen) and of the Review All and Infinite Review views, and clears on unmount.
+  The hook is called after `useLessonExitGuard`, so the guard's `beforeunload` handler is removed
+  before the flag clears (no browser "leave site?" prompt from our own update); the reload is also deferred one macrotask.
+- `trackPending(promise)` keeps `isLessonInProgress()` true until the promise settles (or 10 s pass);
+  used for `discardLessonLogs` after leaving the error screen.
+- Update checks: when the tab becomes visible and every 30 min (skipped when offline).
+- Stale lazy chunks (`Failed to fetch dynamically imported module`, `vite:preloadError`):
+  `src/lib/pwa/chunkReload.ts` reloads once (sessionStorage timestamp; no second reload within 10 s).
+  It skips the reload during a lesson or pending work (the route error page shows instead). Before
+  reloading it best-effort fetches the new SW and, if one is waiting, activates it (`SKIP_WAITING` +
+  `controllerchange`), capped at ~1.5 s.
+
 ## TypeScript
 
 - Strict mode enabled — no `any`, no implicit returns

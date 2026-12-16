@@ -12,6 +12,7 @@ import { reportError } from '@/lib/errorReporter'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { t } from '@/lib/constants/strings'
+import { reloadOnChunkError } from '@/lib/pwa/chunkReload'
 
 // ---------------------------------------------------------------------------
 // Lazy page imports — each page must be a default export.
@@ -22,10 +23,10 @@ type LazyFactory<T> = () => Promise<{ default: T }>
 
 function lazyWithRetry<T extends React.ComponentType<unknown>>(factory: LazyFactory<T>) {
   return lazy(() =>
-    factory().catch(() => {
-      // Chunk hash mismatch after a new deploy — hard reload gets fresh index.html.
-      window.location.reload()
-      return new Promise<never>(() => {})
+    factory().catch((error: unknown) => {
+      // Stale chunk after a deploy: reload once (loop-guarded) for a fresh index.html.
+      if (reloadOnChunkError(error)) return new Promise<never>(() => {})
+      throw error
     }),
   )
 }

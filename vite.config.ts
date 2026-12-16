@@ -15,7 +15,9 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': new SW waits until src/lib/pwa/updateApp.ts activates it (safe auto-update).
+      registerType: 'prompt',
+      injectRegister: false,
       // Explicitly include static assets in precache
       includeAssets: [
         'favicon.svg',
@@ -25,6 +27,8 @@ export default defineConfig({
         'pwa-512x512-maskable.png',
       ],
       workbox: {
+        // Take control of open pages once the (user-approved) new SW activates.
+        clientsClaim: true,
         // Precache JS, CSS, HTML, fonts, and image assets.
         // Note: .woff (legacy) is intentionally excluded — all modern browsers
         // support .woff2, and the .woff fallback files for Japanese fonts can

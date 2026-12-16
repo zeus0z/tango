@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { CardTypeB } from '@/features/cards'
 import { NextButton } from './NextButton'
 import { useAutoAdvance } from '../hooks/useAutoAdvance'
+import { useLessonInProgressFlag } from '../hooks/useLessonInProgressFlag'
 import type { Card } from '@/types'
 import { t } from '@/lib/constants/strings'
 
@@ -34,6 +35,8 @@ function shuffle<T>(input: T[]): T[] {
 }
 
 export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewProps) {
+  // Hold the PWA-update flag while this review session is open.
+  useLessonInProgressFlag()
   const navigate = useNavigate()
 
   const [queue, setQueue] = useState<Card[]>(() => shuffle(cards))
