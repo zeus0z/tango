@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { playKana } from './speak'
+import { playKana, playVoicePreview } from './speak'
+import { useAppStore } from '@/lib/store'
 import { HIRAGANA } from '@/lib/constants/hiragana'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import kanaSounds from '../../../../scripts/kana-sounds.json'
 
 class FakeAudio {
@@ -37,12 +40,86 @@ describe('playKana', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    useAppStore.setState({ voice: 'male' })
+  })
+
+  it('plays the female folder when the female voice is selected', () => {
+    useAppStore.setState({ voice: 'female' })
+    playKana('か', 'ka')
+    expect(instances[0].src).toBe('/audio/kana/female/ka.mp3')
+  })
+
+  it('plays the voice preview and stops the current clip first', () => {
+    playKana('か', 'ka')
+    playVoicePreview('female')
+    expect(instances[0].pause).toHaveBeenCalled()
+    expect(instances[1].src).toBe('/audio/voice-preview/female.mp3')
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+  })
+
+  it('swallows preview playback errors', async () => {
+    vi.stubGlobal(
+      'Audio',
+      vi.fn().mockImplementation(function (src: string) {
+        const i = new FakeAudio(src)
+        i.play = vi.fn().mockRejectedValue(new Error('blocked'))
+        return i
+      }),
+    )
+    expect(() => playVoicePreview('male')).not.toThrow()
+    await new Promise((r) => setTimeout(r, 0))
+    const AudioMock = window.Audio as unknown as { mock: { results: { value: FakeAudio }[] } }
+    expect(AudioMock.mock.results).toHaveLength(1)
+    expect(AudioMock.mock.results[0].value.play).toHaveBeenCalled()
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late error event from a replaced clip', () => {
+    playKana('か', 'ka')
+    playVoicePreview('male')
+    const errorHandler = instances[0].addEventListener.mock.calls.find(([e]) => e === 'error')?.[1]
+    errorHandler()
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late play() rejection from a replaced clip', async () => {
+    let rejectFirst: (e: unknown) => void = () => undefined
+    vi.stubGlobal(
+      'Audio',
+      vi.fn().mockImplementation(function (src: string) {
+        const i = new FakeAudio(src)
+        if (instances.length === 0) {
+          i.play = vi.fn().mockReturnValue(new Promise((_, rej) => (rejectFirst = rej)))
+        }
+        instances.push(i)
+        return i
+      }),
+    )
+    playKana('か', 'ka')
+    playKana('き', 'ki')
+    rejectFirst(new Error('late'))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+  })
+
+  it('does not fall back on an AbortError from the current clip', async () => {
+    vi.stubGlobal(
+      'Audio',
+      vi.fn().mockImplementation(function (src: string) {
+        const i = new FakeAudio(src)
+        i.play = vi.fn().mockRejectedValue(new DOMException('aborted', 'AbortError'))
+        return i
+      }),
+    )
+    playKana('か', 'ka')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
   })
 
   it('plays the mp3 keyed by romaji', () => {
     playKana('か', 'ka')
     expect(instances).toHaveLength(1)
-    expect(instances[0].src).toBe('/audio/kana/ka.mp3')
+    expect(instances[0].src).toBe('/audio/kana/male/ka.mp3')
     expect(instances[0].play).toHaveBeenCalled()
   })
 
@@ -50,7 +127,7 @@ describe('playKana', () => {
     playKana('か', 'ka')
     playKana('き', 'ki')
     expect(instances[0].pause).toHaveBeenCalled()
-    expect(instances[1].src).toBe('/audio/kana/ki.mp3')
+    expect(instances[1].src).toBe('/audio/kana/male/ki.mp3')
   })
 
   it('falls back to speechSynthesis when play() rejects', async () => {
@@ -89,5 +166,20 @@ describe('kana audio manifest coverage', () => {
     const manifestIds = new Set((kanaSounds as { id: string }[]).map((s) => s.id))
     const missing = HIRAGANA.filter((h) => !manifestIds.has(h.romaji)).map((h) => h.romaji)
     expect(missing).toEqual([])
+  })
+})
+
+describe('kana audio assets on disk', () => {
+  const audioRoot = join(process.cwd(), 'public', 'audio')
+  const ids = (kanaSounds as { id: string }[]).map((s) => s.id)
+
+  it.each(['male', 'female'])('has a clip for every manifest id (%s)', (voice) => {
+    const missing = ids.filter((id) => !existsSync(join(audioRoot, 'kana', voice, `${id}.mp3`)))
+    expect(missing).toEqual([])
+  })
+
+  it('has both voice preview files', () => {
+    expect(existsSync(join(audioRoot, 'voice-preview', 'male.mp3'))).toBe(true)
+    expect(existsSync(join(audioRoot, 'voice-preview', 'female.mp3'))).toBe(true)
   })
 })

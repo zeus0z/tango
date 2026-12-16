@@ -28,6 +28,7 @@ import type { SessionMode } from '@/types'
 import { getPersistedFontId, DEFAULT_FONT_ID } from '@/lib/fonts'
 import { getPersistedThemeId, type ThemeId } from '@/lib/themes'
 import { getPersistedSfxEnabled } from '@/lib/sfxSetting'
+import { getPersistedVoice, type Voice } from '@/lib/voiceSetting'
 
 // ---------------------------------------------------------------------------
 // Store shape
@@ -95,6 +96,9 @@ interface AppStore {
    *  caller via persistSfxEnabled() from src/lib/sfx.ts. */
   sfxEnabled: boolean
   setSfxEnabled: (enabled: boolean) => void
+  /** Pronunciation voice. Persisted by the caller via persistVoice() from src/lib/voice.ts. */
+  voice: Voice
+  setVoice: (voice: Voice) => void
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +139,8 @@ export const useAppStore = create<AppStore>((set) => ({
   // ── Sound effects preference ───────────────────────────────────────────
   sfxEnabled: getPersistedSfxEnabled(),
   setSfxEnabled: (enabled) => set({ sfxEnabled: enabled }),
+  voice: getPersistedVoice(),
+  setVoice: (voice) => set({ voice }),
 }))
 
 // ---------------------------------------------------------------------------

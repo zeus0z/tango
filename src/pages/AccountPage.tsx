@@ -8,6 +8,7 @@
  * is reserved for primary bottom-nav destinations like Home/Progress).
  */
 
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageTransition from '@/components/PageTransition'
 import { useAuth } from '@/features/auth/useAuth'
@@ -16,8 +17,15 @@ import { FONT_OPTIONS, loadFont, persistAndApply } from '@/lib/fonts'
 import { THEME_OPTIONS, persistAndApplyTheme, type ThemeId } from '@/lib/themes'
 import { useAppStore } from '@/lib/store'
 import { persistSfxEnabled, playDing, noteFrequency, unlockAudio } from '@/lib/sfx'
+import { persistVoice, type Voice } from '@/lib/voice'
+import { playVoicePreview } from '@/features/cards/utils/speak'
 import { cn } from '@/lib/utils'
 import { t } from '@/lib/constants/strings'
+
+const VOICE_OPTIONS: { id: Voice; glyph: string; label: string }[] = [
+  { id: 'female', glyph: '♀', label: t.account.voiceFemale },
+  { id: 'male', glyph: '♂', label: t.account.voiceMale },
+]
 
 export default function AccountPage() {
   const navigate = useNavigate()
@@ -29,6 +37,9 @@ export default function AccountPage() {
   const setThemeId = useAppStore((s) => s.setThemeId)
 
   const sfxEnabled = useAppStore((s) => s.sfxEnabled)
+
+  const voice = useAppStore((s) => s.voice)
+  const voiceRefs = useRef<Partial<Record<Voice, HTMLButtonElement | null>>>({})
 
   const initial = user?.email?.[0]?.toUpperCase() ?? '?'
 
@@ -50,6 +61,22 @@ export default function AccountPage() {
       // Audible confirmation (and the tap unlocks the audio context).
       void unlockAudio().then(() => playDing(noteFrequency(3), 0.7))
     }
+  }
+
+  function handleVoiceChange(next: Voice) {
+    persistVoice(next)
+    playVoicePreview(next)
+  }
+
+  function handleVoiceKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const forward = e.key === 'ArrowRight' || e.key === 'ArrowDown'
+    const backward = e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+    if (!forward && !backward) return
+    e.preventDefault()
+    const idx = VOICE_OPTIONS.findIndex((o) => o.id === voice)
+    const next = VOICE_OPTIONS[(idx + (forward ? 1 : -1) + VOICE_OPTIONS.length) % VOICE_OPTIONS.length]
+    handleVoiceChange(next.id)
+    voiceRefs.current[next.id]?.focus()
   }
 
   return (
@@ -180,6 +207,50 @@ export default function AccountPage() {
               />
             </span>
           </button>
+
+          {/* Voz da pronúncia */}
+          <div className="space-y-2 pt-2">
+            <p className="text-xs font-medium text-muted-foreground">{t.account.voiceLabel}</p>
+            <div
+              role="radiogroup"
+              aria-label={t.account.voiceLabel}
+              className="grid grid-cols-2 gap-1 rounded-xl border border-border-strong bg-card p-1"
+            >
+              {VOICE_OPTIONS.map((opt) => {
+                const isSelected = voice === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    ref={(el) => {
+                      voiceRefs.current[opt.id] = el
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => handleVoiceChange(opt.id)}
+                    onKeyDown={handleVoiceKeyDown}
+                    className={cn(
+                      'min-h-[44px] rounded-[9px] text-sm font-semibold transition-colors duration-100 cursor-pointer',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                      isSelected
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground [@media(hover:hover)]:hover:bg-muted/60 active:bg-muted/60',
+                    )}
+                  >
+                    <span aria-hidden="true">{opt.glyph} </span>
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t.account.voiceCreditPrefix}
+              <span lang="ja">{t.account.voiceCreditFemaleName}</span>
+              {' · '}
+              <span lang="ja">{t.account.voiceCreditMaleName}</span>
+            </p>
+          </div>
         </div>
 
         {/* ── Conta ─────────────────────────────────────────────────────── */}

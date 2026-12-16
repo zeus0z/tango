@@ -79,6 +79,12 @@ export const t = {
     soundHeading: 'Sons',
     soundLabel: 'Sons',
     soundHint: 'Efeitos sonoros ao terminar uma lição ou revisão',
+    voiceLabel: 'Voz da pronúncia',
+    voiceFemale: 'Feminina',
+    voiceMale: 'Masculina',
+    voiceCreditPrefix: 'Vozes: ',
+    voiceCreditFemaleName: 'VOICEVOX:春日部つむぎ',
+    voiceCreditMaleName: 'VOICEVOX:青山龍星',
   },
 
   // ── Mastery states (for display only — do not change MasteryState type values) ──
