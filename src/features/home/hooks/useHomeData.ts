@@ -63,9 +63,11 @@ export function useTodayLearnedCount(userId: string | undefined) {
 export function useCharacterMasteryMap(userId: string | undefined): {
   data: Record<string, MasteryState> | undefined
   isLoading: boolean
+  /** True while a (re)fetch is in flight, including a background refetch of cached data. */
+  isFetching: boolean
   error: Error | null
 } {
-  const { data: rows, isLoading, error } = useQuery({
+  const { data: rows, isLoading, isFetching, error } = useQuery({
     queryKey: ['home', 'mastery-map', userId],
     queryFn: () => fetchCharacterProgress(userId!),
     enabled: !!userId,
@@ -81,7 +83,7 @@ export function useCharacterMasteryMap(userId: string | undefined): {
     return result
   }, [rows])
 
-  if (!map) return { data: undefined, isLoading, error: error as Error | null }
+  if (!map) return { data: undefined, isLoading, isFetching, error: error as Error | null }
 
-  return { data: map, isLoading: false, error: null }
+  return { data: map, isLoading: false, isFetching, error: null }
 }

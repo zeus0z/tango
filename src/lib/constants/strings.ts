@@ -76,6 +76,9 @@ export const t = {
     themeLabel: 'Tema',
     fontLabel: 'Fonte',
     accountHeading: 'Conta',
+    soundHeading: 'Sons',
+    soundLabel: 'Sons',
+    soundHint: 'Efeitos sonoros ao terminar uma lição ou revisão',
   },
 
   // ── Mastery states (for display only — do not change MasteryState type values) ──
@@ -130,6 +133,10 @@ export const t = {
     accuracy: 'Precisão',
     learned: 'Aprendidos',
     returnHome: 'Voltar ao início',
+    /** Translation of the 完了 hanko stamp (aria-label / screen readers). */
+    stampLabel: 'Concluído',
+    /** Hint shown while a celebration animation plays. */
+    tapToSkip: 'Toque para pular',
   },
 
   // ── Rating buttons ────────────────────────────────────────────────────────

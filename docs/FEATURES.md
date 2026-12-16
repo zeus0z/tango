@@ -43,6 +43,7 @@ Shown after login. Displays:
 
 Reached by tapping the avatar on Home. Full-screen settings page (not a dropdown), holding:
 - **Aparência** — theme picker (color theme, live preview via a small multi-color swatch per option) and font picker (Japanese glyph font, e.g. textbook-style Klee One). Both apply immediately, no reload.
+- **Sons** — on/off switch for the end-of-session sound effects (default on). Persisted on the device (localStorage `tango-sfx`).
 - **Conta** — sign out; danger zone to reset all progress (wipes FSRS state + review history for the account, confirm dialog required).
 
 Preference is **local to the device** (localStorage), not synced across devices — same behaviour as the font picker.
@@ -105,6 +106,7 @@ Preference is **local to the device** (localStorage), not synced across devices 
 - Accuracy percentage
 - Number of new cards learned
 - Button to return home
+- **Celebration animations** (see UI.md, "Session-end celebrations"): after a Learn lesson the summary shows the hiragana map and the kana just learned pop in one by one with rising xylophone dings and a closing chord; when Review All ends, a "完了" hanko stamp slams onto the summary (thud, paper rustle, screen shake, ink dust). Tap anywhere skips to the end state; `prefers-reduced-motion` gets a static end state with a short fade. Infinite Review has no end screen, so it has no celebration.
 
 ### Card Animation
 - Smooth transition between cards (Framer Motion)
@@ -219,6 +221,7 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 - **Learn mode never shows rating buttons.** `TeachingSessionView` auto-rates every correct drill answer `Good` (no user choice) and every wrong one `Again` (unchanged), then shows `NextButton` either way. `RatingButtons.tsx` is not imported here at all.
 - Rating buttons (`RatingButtons.tsx`): Hard (amber, secondary) / **Good (primary, ≥56px, flex-2)** / Easy (blue) — used **only** by `ReviewSessionView`'s correct-answer path (Review All). Its wrong-answer path uses `NextButton` like everywhere else.
 - `NextButton.tsx`: single CTA, styled like `IntroduceCharacter`'s "Got it →" button. Used for: Learn mode (both outcomes), Review All's wrong-answer path, and Infinite Review (both outcomes, see §5.5).
+- **Session-end celebrations (2026-12-16)**: `SessionSummary` is a dispatcher (`mode` `learn`/`review`). `LearnCelebrationSummary` (variant 1a) reuses `AlphabetProgressMap` through its new `tileEffects` prop and the post-save mastery map (`useCharacterMasteryMap`, waits for the refetch, 1.5 s max); `SessionCardView` collects the kana introduced during the lesson (base, plus derived kana for pairs, dakuten included). If none of them is on the hiragana map the plain summary is shown. `ReviewCelebrationSummary` (variant 2b) is used by Review All. Sounds are synthesized in `src/lib/sfx.ts` (Web Audio, lazy context unlocked on the learner's taps, silent failure, `Sons` setting from the store); particles in `src/lib/particles.ts` (canvas, theme tokens only).
 - Summary screen derives counters from session-local state, then "return home" → `/home`.
 - Session-internal state (queue, queue index, daily counters) lives in the Zustand `studySession` + `dailyProgress` slots.
 

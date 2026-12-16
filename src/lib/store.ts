@@ -27,6 +27,7 @@ import type { Session } from '@supabase/supabase-js'
 import type { SessionMode } from '@/types'
 import { getPersistedFontId, DEFAULT_FONT_ID } from '@/lib/fonts'
 import { getPersistedThemeId, type ThemeId } from '@/lib/themes'
+import { getPersistedSfxEnabled } from '@/lib/sfxSetting'
 
 // ---------------------------------------------------------------------------
 // Store shape
@@ -88,6 +89,12 @@ interface AppStore {
   /** Set the active theme id. Side effects (CSS vars + localStorage) are
    *  handled by the caller via persistAndApplyTheme() from src/lib/themes.ts. */
   setThemeId: (id: ThemeId) => void
+
+  // ── Sound effects preference ("Sons") ──────────────────────────────────
+  /** Whether the session-end celebration sounds are on. Persisted by the
+   *  caller via persistSfxEnabled() from src/lib/sfx.ts. */
+  sfxEnabled: boolean
+  setSfxEnabled: (enabled: boolean) => void
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +131,10 @@ export const useAppStore = create<AppStore>((set) => ({
   // on first render without needing an extra effect.
   themeId: getPersistedThemeId(),
   setThemeId: (id) => set({ themeId: id }),
+
+  // ── Sound effects preference ───────────────────────────────────────────
+  sfxEnabled: getPersistedSfxEnabled(),
+  setSfxEnabled: (enabled) => set({ sfxEnabled: enabled }),
 }))
 
 // ---------------------------------------------------------------------------

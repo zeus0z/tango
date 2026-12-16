@@ -15,6 +15,10 @@
  *                  tapping toggles selectable cells instead of calling onCellPress;
  *                  non-selectable cells are dimmed and disabled; selected cells
  *                  render as 'Review' with a check badge.
+ *   tileEffects  — optional per-character celebration effect (session-end
+ *                  animation): 'pop' plays the grey -> status-colour pop
+ *                  (the tile must already carry its final mastery in
+ *                  `progress`), 'pulse' a small scale pulse. Purely visual.
  *
  * Mastery colours (per docs/UI.md):
  *   Unseen   → bg-status-unseen
@@ -24,6 +28,7 @@
  * (theme tokens; each stage has a matching -foreground for the kana text)
  */
 
+import type { CSSProperties } from 'react'
 import { Check } from 'lucide-react'
 import { HIRAGANA } from '@/lib/constants/hiragana'
 import type { MasteryState } from '@/types'
@@ -46,11 +51,13 @@ export interface AlphabetProgressMapProps {
   /** Character → mastery state. Missing characters default to 'Unseen'. */
   progress: Record<string, MasteryState>
   /** Visual size of each cell. Defaults to 'md'. */
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
   /** Optional tap handler — wires up interactive mode (used by A6 Progress). */
   onCellPress?: (character: string) => void
   /** Selection mode for marking known kana. Takes over taps while set. */
   edit?: AlphabetMapEditProps
+  /** Session-end celebration effect per character ('pop' | 'pulse'). */
+  tileEffects?: Readonly<Record<string, 'pop' | 'pulse'>>
 }
 
 // ---------------------------------------------------------------------------
@@ -64,11 +71,20 @@ const MASTERY_COLOURS: Record<MasteryState, string> = {
   Mastered: 'bg-status-mastered text-status-mastered-foreground',
 }
 
+/** Target colours for the 'pop' effect (CSS vars read by the tile-pop keyframes). */
+const POP_TARGETS: Record<MasteryState, { '--pop-bg': string; '--pop-fg': string }> = {
+  Unseen: { '--pop-bg': 'hsl(var(--status-unseen))', '--pop-fg': 'hsl(var(--status-unseen-foreground))' },
+  Learning: { '--pop-bg': 'hsl(var(--status-learning))', '--pop-fg': 'hsl(var(--status-learning-foreground))' },
+  Review: { '--pop-bg': 'hsl(var(--status-reviewing))', '--pop-fg': 'hsl(var(--status-reviewing-foreground))' },
+  Mastered: { '--pop-bg': 'hsl(var(--status-mastered))', '--pop-fg': 'hsl(var(--status-mastered-foreground))' },
+}
+
 // ---------------------------------------------------------------------------
 // Cell size classes
 // ---------------------------------------------------------------------------
 
 const CELL_SIZES: Record<NonNullable<AlphabetProgressMapProps['size']>, string> = {
+  xs: 'h-8 w-8 text-sm',     // ~32px — session summary (fits a phone without scrolling)
   sm: 'h-9 w-9 text-base',   // ~36px — compact for home screen
   md: 'h-11 w-11 text-lg',   // ~44px — default
   lg: 'h-14 w-14 text-2xl',  // ~56px — progress page
@@ -83,6 +99,7 @@ export function AlphabetProgressMap({
   size = 'md',
   onCellPress,
   edit,
+  tileEffects,
 }: AlphabetProgressMapProps) {
   const cellSize = CELL_SIZES[size]
   const isInteractive = !!onCellPress || !!edit
@@ -91,7 +108,7 @@ export function AlphabetProgressMap({
     <div
       role="grid"
       aria-label={t.alphabet.progressMapAriaLabel}
-      className="flex flex-wrap justify-center gap-1.5"
+      className={cn('flex flex-wrap justify-center', size === 'xs' ? 'gap-1' : 'gap-1.5')}
     >
       {HIRAGANA.map(({ character, romaji }) => {
         const mastery: MasteryState = progress[character] ?? 'Unseen'
@@ -102,6 +119,8 @@ export function AlphabetProgressMap({
         const colourClass = MASTERY_COLOURS[shownMastery]
         const disabled = !isInteractive || (!!edit && !selectable)
 
+        const effect = tileEffects?.[character]
+
         const label = t.alphabet.cellAriaLabel(character, romaji, t.mastery[shownMastery])
 
         return (
@@ -109,6 +128,8 @@ export function AlphabetProgressMap({
             key={character}
             type="button"
             role="gridcell"
+            data-character={character}
+            data-effect={effect}
             aria-label={isSelected ? `${label}, ${t.knownKana.selectedAriaLabel}` : label}
             aria-pressed={edit ? isSelected : undefined}
             disabled={disabled}
@@ -120,11 +141,14 @@ export function AlphabetProgressMap({
                   ? () => onCellPress(character)
                   : undefined
             }
+            style={effect === 'pop' ? (POP_TARGETS[shownMastery] as CSSProperties) : undefined}
             className={cn(
               'relative flex items-center justify-center rounded-lg font-ja font-medium',
               'transition-colors duration-150',
               cellSize,
               colourClass,
+              effect === 'pop' && 'relative z-10 animate-tile-pop motion-reduce:animate-none',
+              effect === 'pulse' && 'relative z-10 animate-tile-pulse motion-reduce:animate-none',
               isInteractive
                 ? 'cursor-pointer active:scale-95 active:brightness-90'
                 : 'cursor-default',

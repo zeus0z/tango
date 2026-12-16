@@ -188,6 +188,18 @@ Keep toasts brief, non-blocking, and auto-dismissed after 3 seconds.
 - Answer feedback pairs a tinted fill with a 2px border so state is not carried by fill alone.
 - Japanese characters must have `lang="ja"` on their container for correct rendering
 
+## Session-end celebrations
+
+Two one-shot animations on the session summary (approved mock: `mocks/session-end-animations.html`). Colours come from theme/brand-gradient tokens only.
+
+- **1a Learn map** (`LearnCelebrationSummary`): the lesson's kana start grey (`unseen`) on the full hiragana map (`AlphabetProgressMap size="sm"`, `tileEffects`). Tile `i` pops at `350 + i*270 ms` (step shrinks to `max(110, 1350/n)` ms for lessons over 5 kana): `tile-pop` keyframe (scale overshoot, glow, colour fill to the real status colour through `--pop-bg`/`--pop-fg`), a gradient sparkle burst and a ring (canvas), and a xylophone ding rising C D E G C (continuing up the scale after 5). A closing chord, a `tile-pulse` on the new tiles, then the stats and the CTA fade in (~+650 ms).
+- **2b Review stamp** (`ReviewCelebrationSummary`): the "完了" hanko (`danger` token) falls with `stamp-fall`/`stamp-squash` (250-450 ms), impact at 450 ms (thud, `screen-shake`, ring + ink-dust particles), heading at 640 ms, stat cards at 840/930/1020 ms, CTA at 1250 ms, done at ~1750 ms. Paper rustle on the fall.
+- **Reduced motion**: `usePrefersReducedMotion` renders the final state directly with a 450 ms fade and a single soft chord; no pops, particles or shake.
+- **Tap to skip**: a tap anywhere jumps to the end state and stops the sounds (hint "Toque para pular").
+- **Accessibility**: the stamp is `role="img"` with `aria-label="Concluído"`; content not yet revealed is `inert`.
+- **Sound**: `src/lib/sfx.ts`, Web Audio only; the context is created lazily on the learner's taps (`unlockAudio`) and every call fails silently. Toggle: Account page, "Sons".
+- Keyframes live in `tailwind.config.ts`: `tile-pop`, `tile-pulse`, `stamp-fall`, `stamp-squash`, `screen-shake`.
+
 ---
 
 ## Implementation Notes (kept in sync with code)

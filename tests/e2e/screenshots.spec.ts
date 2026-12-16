@@ -365,3 +365,115 @@ test.describe('@screenshot known-kana-marked', () => {
     })
   })
 })
+
+/**
+ * Session-end celebrations (1a learn map pops, 2b hanko stamp).
+ *
+ * Learn: ONE lesson run per project with a minimal one-kana mock lesson; it
+ * checks tap-to-skip under normal motion (the skip lands on the static end
+ * state, so the screenshot is deterministic), the CTA being reachable without
+ * scrolling on small phones, and focus moving to the CTA.
+ * Review: reduced motion gives the deterministic end state.
+ * No sleeps: every step waits on the element it needs.
+ */
+const MINI_LEARN_CARDS = [LEARN_CARDS[0]]
+
+/** Plays the one-kana lesson (all answers correct) until the celebration screen is mounted. */
+async function finishMiniLesson(page: import('@playwright/test').Page) {
+  const done = page.getByTestId('learn-celebration')
+  const intro = page.getByRole('button', { name: /Entendido/ })
+  const typeA = page.locator('button:enabled').filter({ hasText: /^a$/ }) // symbol -> sound
+  const typeB = page
+    .locator('button:enabled:not([role=gridcell])')
+    .filter({ has: page.locator('span[lang="ja"]') })
+    .filter({ hasText: 'あ' }) // sound -> symbol
+  for (let step = 0; step < 12; step++) {
+    await expect(done.or(intro).or(typeA).or(typeB).first()).toBeVisible()
+    if (await done.isVisible()) return
+    // After each tap wait for that control to be gone (disabled/exited) so the
+    // next iteration never grabs a screen that is animating out.
+    if (await intro.isVisible()) {
+      await intro.click()
+      await expect(intro).toBeHidden()
+    } else if ((await typeA.count()) > 0) {
+      await typeA.first().click()
+      await expect(typeA).toHaveCount(0)
+    } else if ((await typeB.count()) > 0) {
+      await typeB.first().click()
+      await expect(typeB).toHaveCount(0)
+    }
+  }
+  throw new Error('lesson did not reach the summary')
+}
+
+test.describe('@screenshot learn-celebration', () => {
+  test.use({ mockTables: { cards: MINI_LEARN_CARDS, user_card_progress: [], review_logs: [] } })
+
+  test('tap skips to the end state; it fits the phone; screenshot', async ({ authedPage }, testInfo) => {
+    await authedPage.goto('/home')
+    await authedPage.waitForLoadState('networkidle')
+    await authedPage.getByRole('button', { name: /^Aprender/ }).click()
+    await authedPage.waitForLoadState('networkidle') // plan loaded; the intro stops re-mounting
+    await finishMiniLesson(authedPage)
+
+    const root = authedPage.getByTestId('learn-celebration')
+    // Tap while the animation is really playing (the pops last ~2 s, so there is time).
+    await expect(root).toHaveAttribute('data-state', 'playing')
+    await root.click({ position: { x: 5, y: 5 }, force: true }) // tap anywhere
+    await expect(root).toHaveAttribute('data-state', 'final')
+    const cta = authedPage.getByRole('button', { name: 'Voltar ao início' })
+    await expect(cta).toBeVisible()
+    await expect(cta).toBeFocused()
+    await expect(root.locator('[data-character="あ"]')).toBeVisible()
+
+    // Fits without scrolling on small phones (or at least the CTA is on screen).
+    for (const size of [
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+    ]) {
+      await authedPage.setViewportSize(size)
+      const fits = await authedPage.evaluate(() => {
+        const btn = [...document.querySelectorAll('button')].find((b) => /Voltar ao início/.test(b.textContent ?? ''))
+        const r = btn?.getBoundingClientRect()
+        return {
+          noScroll: document.documentElement.scrollHeight <= window.innerHeight,
+          ctaOnScreen: !!r && r.bottom <= window.innerHeight && r.top >= 0,
+        }
+      })
+      expect(fits.noScroll, `no scroll at ${size.width}x${size.height}`).toBe(true)
+      expect(fits.ctaOnScreen, `CTA on screen at ${size.width}x${size.height}`).toBe(true)
+    }
+
+    await authedPage.setViewportSize({ width: 375, height: 667 })
+    await authedPage.screenshot({
+      path: `screenshots/learn-celebration-${testInfo.project.name}.png`,
+      fullPage: true,
+    })
+  })
+})
+
+test.describe('@screenshot review-celebration', () => {
+  test.use({ mockTables: { cards: REVIEW_FEEDBACK_CARDS, user_card_progress: REVIEW_FEEDBACK_PROGRESS } })
+
+  test('capture review end state (reduced motion) with the hanko stamp', async ({ authedPage }, testInfo) => {
+    await authedPage.emulateMedia({ reducedMotion: 'reduce' })
+    await authedPage.goto('/home')
+    await authedPage.waitForLoadState('networkidle')
+    await authedPage.getByRole('button', { name: /Revisar tudo/ }).click()
+    await authedPage.waitForLoadState('networkidle')
+
+    const tiles = authedPage.locator('button:has(span[lang="ja"])')
+    await expect(tiles).toHaveCount(6)
+    await expectStable(tiles.first())
+    await tiles.filter({ hasText: 'あ' }).first().click() // correct
+    await authedPage.getByRole('button', { name: /Bom|Good/ }).click()
+
+    const root = authedPage.getByTestId('review-celebration')
+    await expect(root).toHaveAttribute('data-state', 'final')
+    await expect(authedPage.getByRole('img', { name: 'Concluído' })).toBeVisible()
+    await authedPage.screenshot({
+      path: `screenshots/review-celebration-${testInfo.project.name}.png`,
+      fullPage: true,
+    })
+  })
+})

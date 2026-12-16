@@ -2,21 +2,49 @@
  * SessionSummary — Shown when the session queue empties.
  *
  * Displays: total reviewed, accuracy %, new cards learned, return home button.
+ *
+ * Celebration variants (docs/UI.md "Session-end celebrations"):
+ *  - mode="learn" + learnedCharacters: the hiragana map where the new kana pop in
+ *    (LearnCelebrationSummary).
+ *  - mode="review": the 完了 hanko stamp (ReviewCelebrationSummary).
+ *  - otherwise (e.g. a lesson that taught nothing new): the plain summary.
  */
 
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { t } from '@/lib/constants/strings'
+import { LearnCelebrationSummary } from './LearnCelebrationSummary'
+import { ReviewCelebrationSummary } from './ReviewCelebrationSummary'
+import { animatableCharacters, type SummaryStats } from '../utils/celebration'
+import { ReturnHomeButton, StatsGrid } from './SummaryParts'
 
-interface SessionSummaryProps {
-  totalReviewed: number
-  totalCorrect: number
-  newLearned: number
+interface SessionSummaryProps extends SummaryStats {
+  /** Which celebration to play. Omit for the plain summary. */
+  mode?: 'learn' | 'review'
+  /** Needed by the learn celebration to read the saved progress map. */
+  userId?: string
+  /** Learn only: characters introduced in the lesson (base + dakuten), in order. */
+  learnedCharacters?: string[]
 }
 
-export function SessionSummary({ totalReviewed, totalCorrect, newLearned }: SessionSummaryProps) {
+export function SessionSummary({
+  totalReviewed,
+  totalCorrect,
+  newLearned,
+  mode,
+  userId,
+  learnedCharacters,
+}: SessionSummaryProps) {
   const navigate = useNavigate()
-  const accuracy = totalReviewed > 0 ? Math.round((totalCorrect / totalReviewed) * 100) : 0
+  const stats = { totalReviewed, totalCorrect, newLearned }
+
+  if (mode === 'review') {
+    return <ReviewCelebrationSummary {...stats} />
+  }
+  const animatable = animatableCharacters(learnedCharacters ?? [])
+  if (mode === 'learn' && userId && animatable.length > 0) {
+    return <LearnCelebrationSummary {...stats} userId={userId} learnedCharacters={animatable} />
+  }
 
   return (
     <motion.div
@@ -33,43 +61,10 @@ export function SessionSummary({ totalReviewed, totalCorrect, newLearned }: Sess
       </div>
 
       {/* Stats grid */}
-      <div className="w-full grid grid-cols-3 gap-3">
-        <StatCard label={t.sessionSummary.reviewed} value={String(totalReviewed)} />
-        <StatCard label={t.sessionSummary.accuracy} value={`${accuracy}%`} highlight={accuracy >= 80} />
-        <StatCard label={t.sessionSummary.learned} value={String(newLearned)} />
-      </div>
+      <StatsGrid stats={stats} shown={() => true} instant />
 
       {/* Return home */}
-      <button
-        type="button"
-        onClick={() => navigate('/home')}
-        className="w-full min-h-[56px] rounded-2xl bg-primary text-primary-foreground font-bold text-base active:scale-95 transition-transform duration-75 shadow-sm"
-      >
-        {t.sessionSummary.returnHome}
-      </button>
+      <ReturnHomeButton onClick={() => navigate('/home')} />
     </motion.div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Stat card sub-component
-// ---------------------------------------------------------------------------
-
-interface StatCardProps {
-  label: string
-  value: string
-  highlight?: boolean
-}
-
-function StatCard({ label, value, highlight = false }: StatCardProps) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-2xl bg-card-bg py-4 px-2 shadow-sm">
-      <span
-        className={`text-2xl font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}
-      >
-        {value}
-      </span>
-      <span className="text-xs text-muted-foreground mt-1">{label}</span>
-    </div>
   )
 }

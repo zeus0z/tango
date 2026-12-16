@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CardTypeA, CardTypeB } from '@/features/cards'
 import { useAppStore } from '@/lib/store'
+import { unlockAudio } from '@/lib/sfx'
 import type { Card, SessionMode } from '@/types'
 import type { UIRating } from '@/lib/fsrs'
 import { persistReview, fetchCardProgress } from '../utils/persistReview'
@@ -111,6 +112,9 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
   const answersRef = useRef<LessonAnswer[]>([])
   // New characters introduced this lesson (both bases and derived)
   const introducedRef = useRef<Set<string>>(new Set())
+  // Characters (base + dakuten) introduced this lesson, in order — the tiles the
+  // end-of-lesson map animates.
+  const [learnedChars, setLearnedChars] = useState<string[]>([])
   const savingRef = useRef(false)
   // Final payload, computed ONCE on the first save attempt and re-sent verbatim
   // on every retry (never re-chained from a fresh read).
@@ -206,22 +210,27 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
     if (!currentItem) return
 
     // Count characters introduced as "new learned"
-    const introduced: string[] = []
+    // (Any tap may be the user's last: start the audio context inside the gesture.)
+    unlockAudio()
+    const introduced: Card[] = []
     if (currentItem.kind === 'introduce') {
-      introduced.push(currentItem.card.id)
+      introduced.push(currentItem.card)
     } else if (currentItem.kind === 'introduce-pair') {
       // A known/already-seen base is only the reference: just the derived kana is new.
-      if (!currentItem.baseKnown) introduced.push(currentItem.card.id)
-      introduced.push(currentItem.derivedCard.id)
+      if (!currentItem.baseKnown) introduced.push(currentItem.card)
+      introduced.push(currentItem.derivedCard)
     }
 
     let addedCount = 0
-    for (const id of introduced) {
-      if (!introducedRef.current.has(id)) {
-        introducedRef.current.add(id)
+    const addedChars: string[] = []
+    for (const introducedCard of introduced) {
+      if (!introducedRef.current.has(introducedCard.id)) {
+        introducedRef.current.add(introducedCard.id)
+        addedChars.push(introducedCard.character)
         addedCount++
       }
     }
+    if (addedChars.length > 0) setLearnedChars((prev) => [...prev, ...addedChars])
 
     setStats((prev) => ({
       ...prev,
@@ -243,6 +252,7 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
   const handleDrillAnswer = useCallback(
     (correct: boolean) => {
       if (!currentItem || currentItem.kind !== 'drill') return
+      unlockAudio()
 
       answersRef.current.push({
         id: crypto.randomUUID(),
@@ -334,6 +344,9 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
   if (phase === 'done' || !currentItem) {
     return (
       <SessionSummary
+        mode="learn"
+        userId={userId}
+        learnedCharacters={learnedChars}
         totalReviewed={stats.totalReviewed}
         totalCorrect={stats.totalCorrect}
         newLearned={stats.newLearned}
@@ -438,6 +451,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   const handleAnswer = useCallback(
     (correct: boolean) => {
       if (!currentCard) return
+      unlockAudio() // may be the last tap of the session (audio needs a user gesture)
 
       if (!correct) {
         // PER-39: update UI immediately — Next button appears right away.
@@ -489,6 +503,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   const handleRate = useCallback(
     async (rating: UIRating) => {
       if (!currentCard || ratingDisabled) return
+      unlockAudio() // the last rating tap starts the audio context for the stamp sounds
       setRatingDisabled(true)
 
       try {
@@ -534,6 +549,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   if (done || !currentCard) {
     return (
       <SessionSummary
+        mode="review"
         totalReviewed={stats.totalReviewed}
         totalCorrect={stats.totalCorrect}
         newLearned={stats.newLearned}

@@ -160,6 +160,70 @@ export default {
           'sans-serif',
         ],
       },
+      // Session-end celebrations (see docs/UI.md "Session-end celebrations").
+      // Colours come from theme tokens; per-tile targets via --pop-bg / --pop-fg.
+      keyframes: {
+        'tile-pop': {
+          '0%': {
+            transform: 'scale(1)',
+            backgroundColor: 'hsl(var(--status-unseen))',
+            color: 'hsl(var(--status-unseen-foreground))',
+            boxShadow: '0 0 0 0 hsl(var(--brand-gradient-via) / 0)',
+          },
+          '14%': {
+            transform: 'scale(.84)',
+            backgroundColor: 'hsl(var(--status-unseen))',
+            color: 'hsl(var(--status-unseen-foreground))',
+            animationTimingFunction: 'cubic-bezier(.2,.9,.25,1.2)',
+          },
+          '50%': {
+            transform: 'scale(1.45)',
+            backgroundColor: 'var(--pop-bg)',
+            color: 'var(--pop-fg)',
+            boxShadow: '0 0 20px 6px hsl(var(--brand-gradient-via) / .65)',
+            animationTimingFunction: 'ease-in-out',
+          },
+          '75%': {
+            transform: 'scale(.94)',
+            backgroundColor: 'var(--pop-bg)',
+            color: 'var(--pop-fg)',
+          },
+          '100%': {
+            transform: 'scale(1)',
+            backgroundColor: 'var(--pop-bg)',
+            color: 'var(--pop-fg)',
+            boxShadow: '0 0 0 0 hsl(var(--brand-gradient-via) / 0)',
+          },
+        },
+        'tile-pulse': {
+          '0%, 100%': { transform: 'scale(1)' },
+          '40%': { transform: 'scale(1.12)' },
+        },
+        'stamp-fall': {
+          '0%': { transform: 'scale(2.7) rotate(-20deg)', opacity: '0' },
+          '40%': { transform: 'scale(2) rotate(-16deg)', opacity: '.6' },
+          '100%': { transform: 'scale(1) rotate(-7deg)', opacity: '1' },
+        },
+        'stamp-squash': {
+          '0%, 100%': { transform: 'scale(1)' },
+          '25%': { transform: 'scale(1.07,.92)' },
+          '60%': { transform: 'scale(.98,1.02)' },
+        },
+        'screen-shake': {
+          '0%, 100%': { transform: 'translate(0,0)' },
+          '15%': { transform: 'translate(-5px,4px)' },
+          '35%': { transform: 'translate(4px,-5px)' },
+          '55%': { transform: 'translate(-3px,2px)' },
+          '78%': { transform: 'translate(2px,-1px)' },
+        },
+      },
+      animation: {
+        'tile-pop': 'tile-pop 520ms linear both',
+        'tile-pulse': 'tile-pulse 320ms ease-out',
+        'stamp-fall': 'stamp-fall 200ms cubic-bezier(.55,0,1,.7) forwards',
+        'stamp-squash': 'stamp-squash 320ms ease-out',
+        'screen-shake': 'screen-shake 300ms ease-out',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
