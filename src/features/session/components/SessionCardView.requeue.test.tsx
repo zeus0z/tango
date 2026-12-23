@@ -41,6 +41,7 @@ vi.mock('framer-motion', async (importOriginal) => {
 })
 
 import { SessionCardView } from './SessionCardView'
+import { useAppStore } from '@/lib/store'
 import type { Card } from '@/types'
 import type { TeachingItem } from '../utils/buildSession'
 
@@ -125,6 +126,8 @@ describe('wrong-answer requeue with real CardTypeB', () => {
 })
 
 describe('wrong-answer requeue in Review All', () => {
+  beforeEach(() => useAppStore.setState({ easyReview: true }))
+
   it('gives a fresh, interactive card when the missed card is the only one left', async () => {
     vi.useRealTimers()
     renderView(<SessionCardView mode="review" initialQueue={[A]} userId="u1" newCardIds={new Set()} />)

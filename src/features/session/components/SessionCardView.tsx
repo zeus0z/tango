@@ -26,7 +26,8 @@ import { useAppStore } from '@/lib/store'
 import { unlockAudio } from '@/lib/sfx'
 import type { Card, SessionMode } from '@/types'
 import type { UIRating } from '@/lib/fsrs'
-import { persistReview, fetchCardProgress } from '../utils/persistReview'
+import { saveReview } from '../utils/reviewSaves'
+import { HardReviewSessionView } from './HardReviewSessionView'
 import {
   prepareLessonWrites,
   writeLesson,
@@ -92,6 +93,12 @@ export function SessionCardView(props: SessionCardViewProps) {
     return <TeachingSessionView {...props} />
   }
   return <ReviewSessionView {...props} />
+}
+
+/** Hard mode (flip cards) is the default; "Modo fácil" shows options. */
+function ReviewSessionView(props: ReviewSessionProps) {
+  const easy = useAppStore((s) => s.easyReview)
+  return easy ? <EasyReviewSessionView {...props} /> : <HardReviewSessionView {...props} />
 }
 
 // ===========================================================================
@@ -421,10 +428,10 @@ function TeachingSessionView({ teachingPlan, userId }: TeachingSessionProps) {
 }
 
 // ===========================================================================
-// Review session (review-all — original behaviour)
+// Easy review session (review-all with options)
 // ===========================================================================
 
-function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionProps) {
+function EasyReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionProps) {
   const navigate = useNavigate()
   // Hold the PWA-update flag while this review session is open.
   useLessonInProgressFlag()
@@ -450,6 +457,9 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   const incrementLearned = useAppStore((s) => s.incrementLearned)
 
   const currentCard = queue[currentIndex]
+  const cardKey = `${currentCard?.id}-${currentIndex}-${requeueCount}`
+  // Card key of the last save: a double submit must not save the card twice.
+  const savedKey = useRef<string | null>(null)
 
   const handleAnswer = useCallback(
     (correct: boolean) => {
@@ -457,6 +467,8 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
       unlockAudio() // may be the last tap of the session (audio needs a user gesture)
 
       if (!correct) {
+        if (savedKey.current === cardKey) return
+        savedKey.current = cardKey
         // PER-39: update UI immediately — Next button appears right away.
         setStats((prev) => ({
           ...prev,
@@ -466,20 +478,15 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
         setShowNextButton(true)
 
         // Persist in the background — do not block the UI.
-        void (async () => {
-          try {
-            const progress = await fetchCardProgress(userId, currentCard.id)
-            await persistReview(userId, currentCard.id, 'Again', progress)
-          } catch (err) {
-            console.error('Failed to persist review:', err)
-            toast.error(t.session.couldNotSaveReview)
-          }
-        })()
+        saveReview(userId, currentCard.id, 'Again').catch((err: unknown) => {
+          console.error('Failed to persist review:', err)
+          toast.error(t.session.couldNotSaveReview)
+        })
       } else {
         setShowRatingButtons(true)
       }
     },
-    [currentCard, userId, incrementReviewed],
+    [currentCard, cardKey, userId, incrementReviewed],
   )
 
   // -------------------------------------------------------------------------
@@ -506,13 +513,13 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
 
   const handleRate = useCallback(
     async (rating: UIRating) => {
-      if (!currentCard || ratingDisabled) return
+      if (!currentCard || ratingDisabled || savedKey.current === cardKey) return
+      savedKey.current = cardKey
       unlockAudio() // the last rating tap starts the audio context for the stamp sounds
       setRatingDisabled(true)
 
       try {
-        const cardProgress = await fetchCardProgress(userId, currentCard.id)
-        await persistReview(userId, currentCard.id, rating, cardProgress)
+        await saveReview(userId, currentCard.id, rating)
       } catch (err) {
         console.error('Failed to persist review:', err)
         toast.error(t.session.couldNotSaveReview)
@@ -540,6 +547,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
     },
     [
       currentCard,
+      cardKey,
       currentIndex,
       queue.length,
       ratingDisabled,
@@ -570,7 +578,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
       <div className="mx-auto flex w-full max-w-2xl flex-1 min-h-0 flex-col justify-start [justify-content:safe_center] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] gap-3 tall:pt-6 tall:gap-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={`${currentCard.id}-${currentIndex}-${requeueCount}`}
+            key={cardKey}
             variants={{
               enter: { x: direction * 60, opacity: 0 },
               center: { x: 0, opacity: 1 },

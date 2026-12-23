@@ -28,6 +28,7 @@ import type { SessionMode } from '@/types'
 import { getPersistedFontId, DEFAULT_FONT_ID } from '@/lib/fonts'
 import { getPersistedThemeId, type ThemeId } from '@/lib/themes'
 import { getPersistedSfxEnabled } from '@/lib/sfxSetting'
+import { getPersistedEasyReview } from '@/lib/easyReviewSetting'
 import { getPersistedVoice, type Voice } from '@/lib/voiceSetting'
 
 // ---------------------------------------------------------------------------
@@ -99,6 +100,10 @@ interface AppStore {
   /** Pronunciation voice. Persisted by the caller via persistVoice() from src/lib/voice.ts. */
   voice: Voice
   setVoice: (voice: Voice) => void
+  /** "Modo fácil": reviews with options instead of flip cards. Persisted by the
+   *  caller via persistEasyReview() from src/lib/easyReview.ts. */
+  easyReview: boolean
+  setEasyReview: (value: boolean) => void
 }
 
 // ---------------------------------------------------------------------------
@@ -141,6 +146,8 @@ export const useAppStore = create<AppStore>((set) => ({
   setSfxEnabled: (enabled) => set({ sfxEnabled: enabled }),
   voice: getPersistedVoice(),
   setVoice: (voice) => set({ voice }),
+  easyReview: getPersistedEasyReview(),
+  setEasyReview: (easyReview) => set({ easyReview }),
 }))
 
 // ---------------------------------------------------------------------------

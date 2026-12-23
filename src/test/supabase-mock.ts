@@ -33,7 +33,7 @@ export type ResultsByTable = Record<string, QueryResult | QueryResult[]>
 /** Chain methods used across the services — all return the builder itself. */
 const CHAIN_METHODS = [
   'select', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte',
-  'in', 'is', 'not', 'match', 'order', 'limit', 'delete', 'upsert', 'update', 'insert',
+  'in', 'is', 'not', 'match', 'order', 'limit', 'delete', 'upsert', 'update', 'insert', 'maybeSingle',
 ] as const
 
 function createBuilder(result: QueryResult): Record<string, unknown> {

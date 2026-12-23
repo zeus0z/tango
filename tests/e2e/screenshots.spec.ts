@@ -72,6 +72,11 @@ const IR_PROGRESS = IR_CARDS.map((c, i) => ({
 test.describe('@screenshot infinite-review', () => {
   test.use({ mockTables: { cards: IR_CARDS, user_card_progress: IR_PROGRESS } })
 
+  // These options exist only in "Modo fácil" (hard mode, the default, has none).
+  test.beforeEach(async ({ authedPage }) => {
+    await authedPage.addInitScript(() => localStorage.setItem('tango-easy-review', 'on'))
+  })
+
   test('capture infinite-review setup + session', async ({ authedPage }, testInfo) => {
     const project = testInfo.project.name
 
@@ -215,6 +220,11 @@ const REVIEW_FEEDBACK_PROGRESS = [
 
 test.describe('@screenshot review-drill-feedback', () => {
   test.use({ mockTables: { cards: REVIEW_FEEDBACK_CARDS, user_card_progress: REVIEW_FEEDBACK_PROGRESS } })
+
+  // These options exist only in "Modo fácil" (hard mode, the default, has none).
+  test.beforeEach(async ({ authedPage }) => {
+    await authedPage.addInitScript(() => localStorage.setItem('tango-easy-review', 'on'))
+  })
 
   test('capture review wrong-answer feedback + Next button', async ({ authedPage }, testInfo) => {
     await authedPage.goto('/home')
@@ -454,6 +464,11 @@ test.describe('@screenshot learn-celebration', () => {
 
 test.describe('@screenshot review-celebration', () => {
   test.use({ mockTables: { cards: REVIEW_FEEDBACK_CARDS, user_card_progress: REVIEW_FEEDBACK_PROGRESS } })
+
+  // These options exist only in "Modo fácil" (hard mode, the default, has none).
+  test.beforeEach(async ({ authedPage }) => {
+    await authedPage.addInitScript(() => localStorage.setItem('tango-easy-review', 'on'))
+  })
 
   test('capture review end state (reduced motion) with the hanko stamp', async ({ authedPage }, testInfo) => {
     await authedPage.emulateMedia({ reducedMotion: 'reduce' })

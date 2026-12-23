@@ -21,6 +21,21 @@ import {
   fetchLearntScriptCounts,
   resetAbandonedGroupIfAny,
 } from '../utils/buildSession'
+import { waitForReviewSaves } from '../utils/reviewSaves'
+
+/**
+ * A queue is a snapshot for ONE visit. It must never refetch under a mounted
+ * session (focus / reconnect / mount): that could swap it for an error or empty
+ * screen. gcTime 0 drops it when the session page unmounts, so the next visit
+ * builds a fresh queue instead of showing already-reviewed cards.
+ */
+const SESSION_SNAPSHOT = {
+  staleTime: Infinity,
+  gcTime: 0,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  refetchOnMount: false,
+} as const
 
 /**
  * Runs resetAbandonedGroupIfAny exactly once per userId, gated to mount —
@@ -58,9 +73,11 @@ interface UseSessionQueueOptions {
 export function useSessionQueueQuery({ userId, mode, enabled = true }: UseSessionQueueOptions) {
   return useQuery<Card[], Error>({
     queryKey: ['session', 'queue', userId, mode],
-    queryFn: () => {
+    queryFn: async () => {
       switch (mode) {
         case 'review-all':
+          // Cards whose rating is still being saved are not due anymore.
+          await waitForReviewSaves()
           return buildReviewAllQueue(userId)
         default:
           // 'learn' and 'infinite-review' each have their own dedicated hook.
@@ -68,7 +85,7 @@ export function useSessionQueueQuery({ userId, mode, enabled = true }: UseSessio
       }
     },
     enabled: enabled && !!userId,
-    staleTime: 0,
+    ...SESSION_SNAPSHOT,
   })
 }
 
@@ -83,15 +100,8 @@ export function useTeachingPlanQuery({ userId, enabled = true }: UseTeachingPlan
     queryKey: ['session', 'teaching-plan', userId],
     queryFn: () => buildLearnTeachingQueue(userId),
     enabled: enabled && !!userId,
-    // The plan is a snapshot for ONE lesson. It must never refetch under a
-    // mounted lesson (focus / reconnect / mount): that could swap it for an
-    // error or empty screen and destroy the in-memory answers. gcTime 0 drops
-    // it when the session page unmounts so the next visit builds a fresh plan.
-    staleTime: Infinity,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    refetchOnMount: false,
+    // A refetch under a mounted lesson would destroy the in-memory answers.
+    ...SESSION_SNAPSHOT,
   })
 }
 
@@ -111,7 +121,7 @@ export function useInfiniteReviewQueue({
     queryKey: ['session', 'infinite', userId, script],
     queryFn: () => buildInfiniteReviewQueue(userId, script),
     enabled: enabled && !!userId,
-    staleTime: 0,
+    ...SESSION_SNAPSHOT,
   })
 }
 

@@ -133,6 +133,11 @@ for (const mode of ['review', 'infinite'] as const) {
       mockTables: { cards: [A], user_card_progress: [progress(A)], review_logs: [] },
     })
 
+  // These options exist only in "Modo fácil" (hard mode, the default, has none).
+  test.beforeEach(async ({ authedPage }) => {
+    await authedPage.addInitScript(() => localStorage.setItem('tango-easy-review', 'on'))
+  })
+
     test('wrong answer: correct tile is marked and its clip plays', async ({ authedPage: page }, testInfo) => {
       await recordAudio(page)
       if (mode === 'review') {

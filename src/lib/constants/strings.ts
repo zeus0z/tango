@@ -72,6 +72,9 @@ export const t = {
   // ── Account page ──────────────────────────────────────────────────────────
   account: {
     title: 'Conta',
+    reviewsHeading: 'Revisões',
+    easyModeLabel: 'Modo fácil',
+    easyModeHint: 'Mostra opções de resposta nas revisões',
     appearanceHeading: 'Aparência',
     themeLabel: 'Tema',
     fontLabel: 'Fonte',
@@ -181,6 +184,28 @@ export const t = {
     startPractising: 'Começar a praticar',
     exit: '✕ Sair',
     reviewed: (count: number) => `${count} revisado${count !== 1 ? 's' : ''}`,
+  },
+
+  // ── Hard mode (flip card reviews) ─────────────────────────────────────────
+  hardReview: {
+    kanaPromptTitle: 'Qual é o som?',
+    kanaPromptHint: 'Pense no som antes de revelar',
+    soundPromptTitle: 'Escreva no papel',
+    soundPromptHint: 'Depois revele para conferir',
+    tapNote: 'Toque no cartão ou no botão',
+    againNoteReview: 'Errei: o cartão volta no fim da sessão',
+    againNoteInfinite: 'Errei: o cartão volta daqui a pouco',
+    reveal: 'Mostrar resposta',
+    missed: 'Errei',
+    gotIt: 'Acertei',
+    answerLabel: (character: string, romaji: string) => `Resposta: ${character}, ${romaji}`,
+    scoreLabel: (hits: number, misses: number) =>
+      `${hits} ${hits === 1 ? 'acerto' : 'acertos'}, ${misses} ${misses === 1 ? 'erro' : 'erros'}`,
+    endTitle: 'Prática encerrada',
+    endSubtitle: 'Foi só treino: seu agendamento não mudou',
+    hits: 'Acertos',
+    misses: 'Erros',
+    again: 'Praticar de novo',
   },
 
   // ── Progress page ─────────────────────────────────────────────────────────

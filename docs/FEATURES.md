@@ -42,6 +42,7 @@ Shown after login. Displays:
 ## 3.5 Account Page (`/account`)
 
 Reached by tapping the avatar on Home. Full-screen settings page (not a dropdown), holding:
+- **Revisões** (first section) — on/off switch "Modo fácil" / "Mostra opções de resposta nas revisões" (default **off**). Off = **hard mode** (the default): reviews are flip cards with no options. On = **easy mode**: reviews show multiple-choice options. Applies to Review All and Infinite Review only; lessons (Aprender) are unaffected. Persisted on the device (localStorage `tango-easy-review`, `on`/`off`; unknown/missing = off), mirrored in the Zustand store (`easyReview`).
 - **Aparência** — theme picker (color theme, live preview via a small multi-color swatch per option) and font picker (Japanese glyph font, e.g. textbook-style Klee One). Both apply immediately, no reload.
 - **Sons** — on/off switch for the end-of-session sound effects and the kana clip played automatically on each answer (default on; the speaker button and the introduction screen still play when off). Persisted on the device (localStorage `tango-sfx`).
 - **Voz da pronúncia** (inside the Sons section) — segmented two-button control (`radiogroup`): "♀ Feminina" / "♂ Masculina" (default Masculina; arrow keys move the selection). Selecting a voice (or re-clicking it) plays a greeting preview regardless of the Sons setting. Persisted on the device (localStorage `tango-voice`; unknown/missing = `male`), mirrored in the Zustand store (`voice`). A credit line is always shown: "Vozes: VOICEVOX:春日部つむぎ · VOICEVOX:青山龍星" (required by the voices' terms of use).
@@ -68,41 +69,58 @@ Preference is **local to the device** (localStorage), not synced across devices 
 - (e.g. for `ka`, mix in characters from the k-group + 1–2 random others)
 - After an answer the correct tile is green with a check mark, also when another tile was tapped (which turns red)
 
+### Flip card — reviews in hard mode (default)
+- No options. The learner thinks (or writes on paper), reveals, then rates themself: **Errei** or **Acertei**
+- Two directions, alternating by position in the queue, starting with kana → sound:
+  - **kana → sound**: front shows the kana and "Qual é o som?" (no speaker)
+  - **sound → kana**: front shows the romaji, "Escreva no papel" and a speaker button
+- A kana whose romaji is shared with another hiragana (じ/ぢ, ず/づ) is always asked kana → sound, because the romaji alone would be ambiguous
+- Back: speaker, kana and romaji. The answer is not in the DOM before the reveal
+- Tap the card or "Mostrar resposta" to reveal. The card flips (no animation with `prefers-reduced-motion`)
+
 ---
 
 ## 4.5 Kana Pronunciation Audio
 
 - Tapping the speaker icon (Card Type A, Card Type B, and the character introduction screen) plays a native-quality recording of the kana's sound.
 - Every answer on Type A and Type B, right or wrong, plays the **correct** kana's clip at the tap. The "Sons" setting off silences this automatic clip (not the speaker buttons or the introduction screen).
+- Hard-mode flip cards: revealing plays the card's clip; rating stops the current clip and, when the next card is sound → kana, plays that card's clip in the same tap (iOS only allows audio during a gesture). Leaving or ending the session stops the audio. "Sons" off silences these automatic clips; the speaker button still plays.
 - The introduction screen (`IntroduceCharacter`) also auto-plays audio on mount: base character first, then the derived character (for dakuten/handakuten pairs) 900 ms later.
 - Audio is a **static, offline-precached MP3 per sound**, keyed by **romaji** (not by glyph) — so hiragana and katakana share the exact same clip for identical sounds, and homophones (`じ`/`ぢ` → `ji`, `ず`/`づ` → `zu`) don't need duplicate files.
-- If a clip is missing or fails to play, playback falls back to the browser's Web Speech API so the app never goes silent — this fallback is not the primary path and should stay that way.
+- If a clip is missing or fails to play, playback falls back to the browser's Web Speech API so the app never goes silent — this fallback is not the primary path and should stay that way. Exception: an automatic clip blocked by the browser's autoplay policy stays silent.
 
 ---
 
 ## 5. Study Session (`/session`)
 
 ### Flow
+Review modes (Review All, Infinite Review) come in two flavours, chosen by the "Modo fácil" setting (§3.5): **hard mode** (default, flip cards) and **easy mode** (multiple choice). Lessons are always multiple choice.
+
 1. User selects a session mode from Home
 2. Cards are loaded and queued based on mode logic
 3. One card shown at a time, full screen, distraction-free
 4. Progress bar at top: "Card 6 of 13"
-5. User answers (taps a choice)
-6. Result is revealed and **stays visible** (correct/incorrect highlight does not
+5. User answers: taps a choice (lessons, easy mode) or reveals the flip card and rates themself (hard mode)
+6. Multiple choice: the result is revealed and **stays visible** (correct/incorrect highlight does not
    auto-clear) until the user taps **Next**
 7. What happens next depends on the mode and the answer:
-   - **Wrong** (any mode): auto-rated **Again**, card re-enters the queue — no rating
+   - **Wrong** (Learn and easy mode): auto-rated **Again**, card re-enters the queue — no rating
      buttons, just a **Next** button once the marking has been seen
    - **Correct, Learn mode**: silently auto-rated **Good** in the background (Learn
      mode never asks the user to judge difficulty — that's a Review-mode concern) —
      just a **Next** button
-   - **Correct, Review All**: show 3 rating buttons — **Hard**,
+   - **Correct, Review All easy mode**: show 3 rating buttons — **Hard**,
      **Good**, **Easy** — picking one both rates and advances
-   - **Correct or wrong, Infinite Review**: just a **Next** button either way — this
+   - **Infinite Review easy mode**: just a **Next** button either way — this
      mode never rates or persists anything (see §5.5)
+   - **Review All hard mode**: **Errei** = rated **Again**, the card moves to the end of the session
+     (total + 1); **Acertei** = rated **Good**, next card. The next card appears immediately;
+     the save runs in the background
 8. On rating (automatic or user-chosen), FSRS schedules the next review and saves to
-   DB — except Infinite Review, which never writes to FSRS
-9. Session ends when queue is empty → summary screen (Infinite Review has no end —
+   DB — except Infinite Review, which never writes to FSRS. In Review All each rating is saved
+   exactly once; saves for the same card run one after another; a failed save shows a toast.
+   Opening a review session always builds a fresh queue, after waiting (up to 5 s) for pending saves
+9. Session ends when queue is empty → summary screen (Infinite Review never ends on its own —
    see §5.5)
 
 ### Session Summary Screen
@@ -110,11 +128,12 @@ Preference is **local to the device** (localStorage), not synced across devices 
 - Accuracy percentage
 - Number of new cards learned
 - Button to return home
-- **Celebration animations** (see UI.md, "Session-end celebrations"): after a Learn lesson the summary shows the hiragana map and the kana just learned pop in one by one with rising xylophone dings and a closing chord; when Review All ends, a "完了" hanko stamp slams onto the summary (thud, paper rustle, screen shake, ink dust). Tap anywhere skips to the end state; `prefers-reduced-motion` gets a static end state with a short fade. Infinite Review has no end screen, so it has no celebration.
+- **Celebration animations** (see UI.md, "Session-end celebrations"): after a Learn lesson the summary shows the hiragana map and the kana just learned pop in one by one with rising xylophone dings and a closing chord; when Review All ends, a "完了" hanko stamp slams onto the summary (thud, paper rustle, screen shake, ink dust). Tap anywhere skips to the end state; `prefers-reduced-motion` gets a static end state with a short fade. Infinite Review has no celebration (its hard-mode end screen is described in §5.5).
 
 ### Card Animation
 - Smooth transition between cards (Framer Motion)
 - Correct answer: green highlight, animates in then **stays** until the card changes (auto-advance in Learn and Infinite Review, rating tap in Review All)
+- Hard-mode flip cards: same slide between cards, plus a 0.45 s flip on reveal (both off with `prefers-reduced-motion`)
 - Wrong answer: red highlight + shake animation, then **stays** red on the tapped
   option with the correct option marked green, until **Next** is tapped
 
@@ -133,8 +152,15 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 4. **Start** → navigates to `/session` with `{ mode: 'infinite-review', script }`.
 5. Back returns to Home.
 
-### Session flow
+### Session flow — hard mode (default)
 1. Loads all learnt cards of the chosen script (any state, `reps > 0`), shuffled.
+2. Flip cards (§4), no progress bar. The header shows **✕ Sair** and the score "✓ N · ✗ M".
+3. **Errei**: the card returns after 2 other cards (fewer when there are not 2). **Acertei**: the card leaves this pass and comes back in the next one with its direction flipped (unless its romaji is ambiguous).
+4. The pool is reshuffled and appended when it runs short — it loops forever, never showing the same card twice in a row unless it is the only one.
+5. **Sair** with no answers goes straight to Home. Otherwise the end screen "Prática encerrada" shows the score, Revisados and Precisão, with "Voltar ao início" and "Praticar de novo" (new shuffle, score 0).
+
+### Session flow — easy mode
+1. Same card loading as above.
 2. One Type B card at a time; the 6 options are shown right away (no tap to reveal) and the user answers. Feedback
    stays on screen and a **Next** button appears — no FSRS rating buttons (no
    scheduling) either way.
@@ -246,6 +272,12 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 - Setup screen `src/pages/InfiniteReviewPage.tsx` (route `/infinite-review`): single-select script chooser → `navigate('/session', { state: { mode: 'infinite-review', script } })`.
 - `InfiniteReviewSessionView.tsx`: adapted from `ReviewSessionView` but **zero persistence** — no `persistReview`, no `fetchCardProgress`, no `incrementReviewed/incrementLearned`. Loops forever (reshuffle on exhaustion), Exit button → `/home`, no `SessionSummary`. Both correct and wrong answers show a `NextButton` (feedback stays visible) rather than calling `advance()` immediately — same pacing as every other mode, still with no rating and no persistence.
 - `SessionPage` branches on `mode === 'infinite-review'` before the learn/review split, reusing the loading/error/empty scaffolding.
+
+### §5 Hard mode (flip reviews)
+- `SessionCardView` (review mode) and `InfiniteReviewSessionView` pick the easy view or the hard view from `useAppStore(s => s.easyReview)`; the setting lives in `src/lib/easyReviewSetting.ts` + `easyReview.ts`.
+- Queue rules are pure functions in `features/session/utils/hardReviewQueue.ts`. `HardReviewStage` (card + footer, shared by both views) wraps `FlipCard` from `features/cards`. Footer buttons ignore taps for `TAP_GUARD_MS` (250 ms) after they appear (double-tap protection); "Mostrar resposta" also stays off until the new card is shown.
+- Review All saves go through `features/session/utils/reviewSaves.ts` (`saveReview`: serialised per card, waiting at most 5 s for the previous save, tracked by `trackPending`; `waitForReviewSaves`), used by both hard and easy mode. Both review queue queries are per-visit snapshots (same options as the teaching plan).
+- Infinite Review hard mode imports no save, review log or daily counter.
 
 ### §7 Progress (PER-16)
 - `src/features/progress/` ships:

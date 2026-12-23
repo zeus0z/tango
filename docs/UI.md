@@ -52,7 +52,8 @@ The card is the centrepiece of the app. It must feel substantial and tactile.
 - Large, centred character display — minimum `text-8xl` on mobile
 - Card surface has soft shadow and rounded corners (`rounded-3xl`)
 - Answer choices are large tap targets — minimum `48px` height, comfortable padding
-- The answer options are visible as soon as the card appears — there is no tap-to-reveal step and no pointer affordance on the card face
+- Multiple-choice cards (lessons and easy-mode reviews): the answer options are visible as soon as the card appears — there is no tap-to-reveal step and no pointer affordance on the card face
+- Flip cards (hard-mode reviews, the default; `FlipCard`): the whole unrevealed card is tappable (pointer cursor) and "Mostrar resposta" is the accessible path. Each face rotates on its own (`.45s`, `backface-visibility: hidden`, perspective 1200px, no `preserve-3d`); min height 15rem; no animation with reduced motion
 - Cards, option tiles and grid keys use `border-border-strong` so their boundary meets WCAG 1.4.11 (3:1)
 - No hover states as primary feedback — use `active:` states for tap feedback
 - Correct answer: green background flash that **holds** on green until the user taps Next
@@ -126,7 +127,9 @@ Older themes (Original, Meia-noite, Sakura, Torii) are frozen: a unit test pins 
 
 ## Rating Buttons
 
-Shown after a correct answer. Three buttons in a row, full width of the card:
+Hard-mode reviews (default): after the reveal, two equal buttons — **Errei** (`rating-hard` tokens) and **Acertei** (`rating-easy` tokens), at least `56px` tall, in the place of "Mostrar resposta".
+
+Easy mode: shown after a correct answer. Three buttons in a row, full width of the card:
 
 | Button | Colour |
 |---|---|
@@ -209,7 +212,7 @@ Two one-shot animations on the session summary (approved mock: `mocks/session-en
 - **Mastery cells** in `AlphabetProgressMap` use the Tailwind tokens from the Mastery State Colours table above — match those classes if adding new state-coloured surfaces elsewhere.
 - **Card answer animations** (`AnswerFeedback`): fill and border come from theme tokens through CSS classes, never hard-coded hex — correct = `bg-success/20` + `border-success-border`, wrong = `bg-danger/20` + `border-danger-border` (2px border). Framer Motion only drives motion: a small scale pulse for correct, the `x: [0, -8, 8, -8, 8, 0]` shake for wrong. The correct option is always green after an answer and carries `CorrectMark` (check badge, `bg-success-border`), so it is not colour alone. The marking holds until the card is replaced (`NextButton`, or auto-advance after a correct answer where the view uses it); `onAnswer` fires when the hold begins.
 - **Tap target sizing actually enforced in shipped code:**
-  - Session rating buttons: ≥56px height. Good (primary) is visually dominant via `flex-2`. Used only by Review All's correct-answer path.
+  - Session rating buttons: ≥56px height. Good (primary) is visually dominant via `flex-2`. Used only by Review All's correct-answer path in easy mode. In hard mode (default) the two buttons are **Errei** / **Acertei**, equal width, also ≥56px.
   - `NextButton`: ≥56px height, same styling as `IntroduceCharacter`'s "Got it →" CTA. Used everywhere else an answer needs acknowledging.
   - Session mode buttons on /home: ≥56px tall, full-width.
   - Weak cards / list rows: ≥48px.

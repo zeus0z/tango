@@ -14,7 +14,6 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Volume2 } from 'lucide-react'
 import type { Card } from '@/types'
 import { Button } from '@/components/ui/button'
 import { SHOW_MNEMONICS } from '@/lib/constants/features'
@@ -23,8 +22,9 @@ import { HIRAGANA } from '@/lib/constants/hiragana'
 import { AnswerFeedback, type FeedbackState } from './AnswerFeedback'
 import { CorrectMark } from './CorrectMark'
 import { MnemonicViewer } from './MnemonicViewer'
+import { SpeakerButton } from './SpeakerButton'
 import { cn } from '@/lib/utils'
-import { playAnswerKana, playKana } from '../utils/speak'
+import { playAnswerKana } from '../utils/speak'
 import { t } from '@/lib/constants/strings'
 
 // ---------------------------------------------------------------------------
@@ -170,22 +170,7 @@ export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBPr
           'py-4 px-4',
         )}
       >
-        {/* Speaker button — top-right */}
-        <button
-          type="button"
-          aria-label={t.common.playPronunciation}
-          onClick={() => playKana(card.character, card.romaji)}
-          className={cn(
-            'absolute top-3 right-3',
-            'flex items-center justify-center',
-            'w-12 h-12 rounded-full',
-            'text-muted-foreground [@media(hover:hover)]:hover:text-foreground',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            'transition-transform duration-75 active:scale-90',
-          )}
-        >
-          <Volume2 size={22} />
-        </button>
+        <SpeakerButton card={card} />
 
         <p className="text-[length:clamp(2.25rem,9dvh,3.5rem)] leading-none font-bold text-foreground tracking-wide select-none">
           {card.romaji}

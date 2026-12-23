@@ -20,12 +20,16 @@ vi.mock('@/features/cards', () => ({
 
 import { InfiniteReviewSessionView } from './InfiniteReviewSessionView'
 import { AUTO_ADVANCE_DELAY_MS } from '../hooks/useAutoAdvance'
+import { useAppStore } from '@/lib/store'
 import type { Card } from '@/types'
 
 const cards = [{ id: 'x' }, { id: 'y' }] as unknown as Card[]
 const shown = () => screen.getByText(/^card-/).textContent
 
-beforeEach(() => vi.useFakeTimers())
+beforeEach(() => {
+  vi.useFakeTimers()
+  useAppStore.setState({ easyReview: true })
+})
 afterEach(() => vi.useRealTimers())
 
 const setup = () =>

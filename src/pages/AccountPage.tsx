@@ -11,6 +11,7 @@
 import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageTransition from '@/components/PageTransition'
+import { SettingSwitch } from '@/components/SettingSwitch'
 import { useAuth } from '@/features/auth/useAuth'
 import { ResetProgressSection } from '@/features/progress'
 import { FONT_OPTIONS, loadFont, persistAndApply } from '@/lib/fonts'
@@ -18,6 +19,7 @@ import { THEME_OPTIONS, persistAndApplyTheme, type ThemeId } from '@/lib/themes'
 import { useAppStore } from '@/lib/store'
 import { persistSfxEnabled, playDing, noteFrequency, unlockAudio } from '@/lib/sfx'
 import { persistVoice, type Voice } from '@/lib/voice'
+import { persistEasyReview } from '@/lib/easyReview'
 import { playVoicePreview } from '@/features/cards/utils/speak'
 import { cn } from '@/lib/utils'
 import { t } from '@/lib/constants/strings'
@@ -37,6 +39,7 @@ export default function AccountPage() {
   const setThemeId = useAppStore((s) => s.setThemeId)
 
   const sfxEnabled = useAppStore((s) => s.sfxEnabled)
+  const easyReview = useAppStore((s) => s.easyReview)
 
   const voice = useAppStore((s) => s.voice)
   const voiceRefs = useRef<Partial<Record<Voice, HTMLButtonElement | null>>>({})
@@ -102,6 +105,19 @@ export default function AccountPage() {
             <h1 className="text-xl font-bold text-foreground">{t.account.title}</h1>
             <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
           </div>
+        </div>
+
+        {/* ── Revisões ──────────────────────────────────────────────────── */}
+        <div className="mt-8 space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            {t.account.reviewsHeading}
+          </h2>
+          <SettingSwitch
+            label={t.account.easyModeLabel}
+            hint={t.account.easyModeHint}
+            checked={easyReview}
+            onToggle={() => persistEasyReview(!easyReview)}
+          />
         </div>
 
         {/* ── Aparência ─────────────────────────────────────────────────── */}
@@ -181,32 +197,12 @@ export default function AccountPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t.account.soundHeading}
           </h2>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sfxEnabled}
-            onClick={handleSfxToggle}
-            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-border-strong bg-card px-4 py-2 text-left transition-colors duration-100 hover:bg-muted/40 active:bg-muted/60 cursor-pointer"
-          >
-            <span className="flex flex-col">
-              <span className="text-sm font-semibold text-foreground">{t.account.soundLabel}</span>
-              <span className="text-xs text-muted-foreground">{t.account.soundHint}</span>
-            </span>
-            <span
-              aria-hidden="true"
-              className={cn(
-                'flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150',
-                sfxEnabled ? 'bg-primary' : 'bg-muted',
-              )}
-            >
-              <span
-                className={cn(
-                  'h-5 w-5 rounded-full shadow-sm transition-transform duration-150',
-                  sfxEnabled ? 'translate-x-5 bg-primary-foreground' : 'translate-x-0 bg-muted-foreground',
-                )}
-              />
-            </span>
-          </button>
+          <SettingSwitch
+            label={t.account.soundLabel}
+            hint={t.account.soundHint}
+            checked={sfxEnabled}
+            onToggle={handleSfxToggle}
+          />
 
           {/* Voz da pronúncia */}
           <div className="space-y-2 pt-2">

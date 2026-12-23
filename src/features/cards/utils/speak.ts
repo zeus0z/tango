@@ -24,8 +24,19 @@ function fallbackSpeak(character: string): void {
   window.speechSynthesis.speak(u)
 }
 
-export function playKana(character: string, romaji: string): void {
+function cancelSpeech(): void {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+}
+
+/** Stop the current clip (and any speech fallback); its late events are ignored. */
+export function stopKana(): void {
   currentAudio?.pause()
+  currentAudio = null
+  cancelSpeech()
+}
+
+function play(character: string, romaji: string, silentIfBlocked: boolean): void {
+  stopKana()
 
   const audio = new Audio(`/audio/kana/${useAppStore.getState().voice}/${romaji}.mp3`)
   currentAudio = audio
@@ -36,18 +47,23 @@ export function playKana(character: string, romaji: string): void {
   audio.play().catch((err: unknown) => {
     if (currentAudio !== audio) return
     if (err instanceof DOMException && err.name === 'AbortError') return
+    if (silentIfBlocked && err instanceof DOMException && err.name === 'NotAllowedError') return
     fallbackSpeak(character)
   })
+}
+
+export function playKana(character: string, romaji: string): void {
+  play(character, romaji, false)
 }
 
 /**
  * Automatic clip for the kana just answered. Silent when "Sons" is off (the speaker
  * buttons call playKana directly). Call it inside the tap handler: iOS only allows
- * audio during a user gesture.
+ * audio during a user gesture. A clip blocked by autoplay stays silent.
  */
 export function playAnswerKana(character: string, romaji: string): void {
   if (!useAppStore.getState().sfxEnabled) return
-  playKana(character, romaji)
+  play(character, romaji, true)
 }
 
 /** Play the greeting sample for a voice (Account page). No speech fallback; errors are swallowed. */

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { playAnswerKana, playKana, playVoicePreview } from './speak'
+import { playAnswerKana, playKana, playVoicePreview, stopKana } from './speak'
 import { useAppStore } from '@/lib/store'
 import { HIRAGANA } from '@/lib/constants/hiragana'
 import { existsSync } from 'node:fs'
@@ -166,6 +166,61 @@ describe('playKana', () => {
       expect(window.speechSynthesis.speak).toHaveBeenCalled()
     })
     expect(window.SpeechSynthesisUtterance).toHaveBeenCalledWith('か')
+  })
+
+  function rejectPlayWith(err: unknown) {
+    vi.stubGlobal(
+      'Audio',
+      vi.fn().mockImplementation(function (src: string) {
+        const i = new FakeAudio(src)
+        i.play = vi.fn().mockRejectedValue(err)
+        instances.push(i)
+        return i
+      }),
+    )
+  }
+
+  /** Play a clip and fail it, so the speech fallback is speaking. */
+  function playWithFallback() {
+    playKana('か', 'ka')
+    instances[0].addEventListener.mock.calls.find(([e]) => e === 'error')?.[1]()
+    expect(window.speechSynthesis.speak).toHaveBeenCalledTimes(1)
+    // The fallback itself cancels before speaking; only count what comes after.
+    vi.mocked(window.speechSynthesis.cancel).mockClear()
+  }
+
+  it('stopKana pauses the clip and cancels the speech fallback', () => {
+    playWithFallback()
+    stopKana()
+    expect(instances[0].pause).toHaveBeenCalled()
+    expect(window.speechSynthesis.cancel).toHaveBeenCalled()
+  })
+
+  it('the next clip cancels the speech fallback', () => {
+    playWithFallback()
+    playKana('き', 'ki')
+    expect(window.speechSynthesis.cancel).toHaveBeenCalled()
+  })
+
+  it('stopKana ignores late events of the stopped clip', () => {
+    playKana('か', 'ka')
+    stopKana()
+    instances[0].addEventListener.mock.calls.find(([e]) => e === 'error')?.[1]()
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+  })
+
+  it('an automatic clip blocked by autoplay stays silent', async () => {
+    useAppStore.setState({ sfxEnabled: true })
+    rejectPlayWith(new DOMException('blocked', 'NotAllowedError'))
+    playAnswerKana('か', 'ka')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+  })
+
+  it('a tapped speaker still falls back when play() is not allowed', async () => {
+    rejectPlayWith(new DOMException('blocked', 'NotAllowedError'))
+    playKana('か', 'ka')
+    await vi.waitFor(() => expect(window.speechSynthesis.speak).toHaveBeenCalled())
   })
 
   it('falls back to speechSynthesis on an audio error event', () => {

@@ -1,5 +1,6 @@
 /**
  * InfiniteReviewSessionView — the looping practice view for Infinite Review (PER-26).
+ * Hard mode (default) is HardInfiniteReviewView; the view below is "Modo fácil".
  *
  * Adapted from ReviewSessionView, but PURE PRACTICE:
  *  - No persistReview / fetchCardProgress — the FSRS schedule is never touched.
@@ -17,6 +18,9 @@ import { NextButton } from './NextButton'
 import { AnswerFooter } from './AnswerFooter'
 import { useAutoAdvance } from '../hooks/useAutoAdvance'
 import { useLessonInProgressFlag } from '../hooks/useLessonInProgressFlag'
+import { HardInfiniteReviewView } from './HardInfiniteReviewView'
+import { shuffle } from '../utils/shuffle'
+import { useAppStore } from '@/lib/store'
 import type { Card } from '@/types'
 import { t } from '@/lib/constants/strings'
 
@@ -25,17 +29,12 @@ interface InfiniteReviewSessionViewProps {
   cards: Card[]
 }
 
-/** Fisher–Yates shuffle (returns a new array). */
-function shuffle<T>(input: T[]): T[] {
-  const arr = [...input]
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[arr[i], arr[j]] = [arr[j], arr[i]]
-  }
-  return arr
+export function InfiniteReviewSessionView(props: InfiniteReviewSessionViewProps) {
+  const easy = useAppStore((s) => s.easyReview)
+  return easy ? <EasyInfiniteReviewView {...props} /> : <HardInfiniteReviewView {...props} />
 }
 
-export function InfiniteReviewSessionView({ cards }: InfiniteReviewSessionViewProps) {
+function EasyInfiniteReviewView({ cards }: InfiniteReviewSessionViewProps) {
   // Hold the PWA-update flag while this review session is open.
   useLessonInProgressFlag()
   const navigate = useNavigate()

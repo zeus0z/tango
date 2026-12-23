@@ -64,6 +64,29 @@ describe('AccountPage voice picker', () => {
     expect(playVoicePreview).toHaveBeenCalledTimes(2)
   })
 
+  it('offers "Modo fácil", off by default, and persists the choice', () => {
+    useAppStore.setState({ easyReview: false })
+    setup()
+    const toggle = screen.getByRole('switch', { name: /Modo fácil/ })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(toggle).toHaveTextContent('Mostra opções de resposta nas revisões')
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(localStorage.getItem('tango-easy-review')).toBe('on')
+    expect(useAppStore.getState().easyReview).toBe(true)
+
+    fireEvent.click(toggle)
+    expect(localStorage.getItem('tango-easy-review')).toBe('off')
+    expect(useAppStore.getState().easyReview).toBe(false)
+  })
+
+  it('puts the Revisões section before Aparência', () => {
+    setup()
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(headings.slice(0, 2)).toEqual(['Revisões', 'Aparência'])
+  })
+
   it('shows the required credits', () => {
     setup()
     expect(screen.getByText('VOICEVOX:春日部つむぎ')).toBeInTheDocument()
