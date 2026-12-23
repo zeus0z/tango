@@ -78,7 +78,7 @@ export const t = {
     accountHeading: 'Conta',
     soundHeading: 'Sons',
     soundLabel: 'Sons',
-    soundHint: 'Efeitos sonoros ao terminar uma lição ou revisão',
+    soundHint: 'Pronúncia a cada resposta e efeitos ao terminar uma lição ou revisão',
     voiceLabel: 'Voz da pronúncia',
     voiceFemale: 'Feminina',
     voiceMale: 'Masculina',
@@ -111,6 +111,7 @@ export const t = {
   session: {
     correctFeedback: 'Correto!',
     wrongFeedback: 'Resposta incorreta',
+    correctOption: 'Opção correta',
     loadingSession: 'Carregando sessão…',
     buildingSession: 'Preparando sua sessão…',
     failedToLoad: (message: string) => `Erro ao carregar sessão: ${message}`,

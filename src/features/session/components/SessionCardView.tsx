@@ -442,6 +442,9 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
   })
   const [done, setDone] = useState(false)
   const [totalCards, setTotalCards] = useState(initialQueue.length)
+  // Part of the card key: a requeued last card keeps its id and index, so without
+  // this it would not remount and its tiles would stay locked.
+  const [requeueCount, setRequeueCount] = useState(0)
 
   const incrementReviewed = useAppStore((s) => s.incrementReviewed)
   const incrementLearned = useAppStore((s) => s.incrementLearned)
@@ -494,6 +497,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
       return newQueue
     })
     setTotalCards((n) => n + 1)
+    setRequeueCount((n) => n + 1)
 
     setDirection(1)
     setShowNextButton(false)
@@ -566,7 +570,7 @@ function ReviewSessionView({ initialQueue, userId, newCardIds }: ReviewSessionPr
       <div className="mx-auto flex w-full max-w-2xl flex-1 min-h-0 flex-col justify-start [justify-content:safe_center] overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] gap-3 tall:pt-6 tall:gap-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={currentCard.id + '-' + currentIndex}
+            key={`${currentCard.id}-${currentIndex}-${requeueCount}`}
             variants={{
               enter: { x: direction * 60, opacity: 0 },
               center: { x: 0, opacity: 1 },

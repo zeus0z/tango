@@ -40,6 +40,16 @@ export function playKana(character: string, romaji: string): void {
   })
 }
 
+/**
+ * Automatic clip for the kana just answered. Silent when "Sons" is off (the speaker
+ * buttons call playKana directly). Call it inside the tap handler: iOS only allows
+ * audio during a user gesture.
+ */
+export function playAnswerKana(character: string, romaji: string): void {
+  if (!useAppStore.getState().sfxEnabled) return
+  playKana(character, romaji)
+}
+
 /** Play the greeting sample for a voice (Account page). No speech fallback; errors are swallowed. */
 export function playVoicePreview(voice: Voice): void {
   currentAudio?.pause()

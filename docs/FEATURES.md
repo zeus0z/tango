@@ -43,7 +43,7 @@ Shown after login. Displays:
 
 Reached by tapping the avatar on Home. Full-screen settings page (not a dropdown), holding:
 - **Aparência** — theme picker (color theme, live preview via a small multi-color swatch per option) and font picker (Japanese glyph font, e.g. textbook-style Klee One). Both apply immediately, no reload.
-- **Sons** — on/off switch for the end-of-session sound effects (default on). Persisted on the device (localStorage `tango-sfx`).
+- **Sons** — on/off switch for the end-of-session sound effects and the kana clip played automatically on each answer (default on; the speaker button and the introduction screen still play when off). Persisted on the device (localStorage `tango-sfx`).
 - **Voz da pronúncia** (inside the Sons section) — segmented two-button control (`radiogroup`): "♀ Feminina" / "♂ Masculina" (default Masculina; arrow keys move the selection). Selecting a voice (or re-clicking it) plays a greeting preview regardless of the Sons setting. Persisted on the device (localStorage `tango-voice`; unknown/missing = `male`), mirrored in the Zustand store (`voice`). A credit line is always shown: "Vozes: VOICEVOX:春日部つむぎ · VOICEVOX:青山龍星" (required by the voices' terms of use).
 - **Conta** — sign out; danger zone to reset all progress (wipes FSRS state + review history for the account, confirm dialog required).
 
@@ -58,6 +58,7 @@ Preference is **local to the device** (localStorage), not synced across devices 
 - **Options**: Full romaji sound grid displayed as the traditional hiragana chart layout. Shown immediately together with the card — there is no tap-to-reveal step
 - User taps the correct romaji sound from the grid
 - This is intentionally harder — no process of elimination, must truly know the character
+- After an answer the correct cell is green with a check mark. A correct sound that is not on the chart (dakuten/handakuten) appears as an extra green cell in the bottom row after a wrong answer
 - Grid layout will be provided via screenshot reference — match it exactly
 
 ### Type B — Sound → Symbol (6 Options)
@@ -65,12 +66,14 @@ Preference is **local to the device** (localStorage), not synced across devices 
 - **Options**: 6 hiragana characters displayed as a grid of tappable cards. Shown immediately together with the card — there is no tap-to-reveal step
 - Distractors are always from the same phonetic family when possible
 - (e.g. for `ka`, mix in characters from the k-group + 1–2 random others)
+- After an answer the correct tile is green with a check mark, also when another tile was tapped (which turns red)
 
 ---
 
 ## 4.5 Kana Pronunciation Audio
 
 - Tapping the speaker icon (Card Type A, Card Type B, and the character introduction screen) plays a native-quality recording of the kana's sound.
+- Every answer on Type A and Type B, right or wrong, plays the **correct** kana's clip at the tap. The "Sons" setting off silences this automatic clip (not the speaker buttons or the introduction screen).
 - The introduction screen (`IntroduceCharacter`) also auto-plays audio on mount: base character first, then the derived character (for dakuten/handakuten pairs) 900 ms later.
 - Audio is a **static, offline-precached MP3 per sound**, keyed by **romaji** (not by glyph) — so hiragana and katakana share the exact same clip for identical sounds, and homophones (`じ`/`ぢ` → `ji`, `ず`/`づ` → `zu`) don't need duplicate files.
 - If a clip is missing or fails to play, playback falls back to the browser's Web Speech API so the app never goes silent — this fallback is not the primary path and should stay that way.
@@ -111,7 +114,7 @@ Preference is **local to the device** (localStorage), not synced across devices 
 
 ### Card Animation
 - Smooth transition between cards (Framer Motion)
-- Correct answer: green highlight, animates in then **stays** (does not fade back out)
+- Correct answer: green highlight, animates in then **stays** until the card changes (auto-advance in Learn and Infinite Review, rating tap in Review All)
 - Wrong answer: red highlight + shake animation, then **stays** red on the tapped
   option with the correct option marked green, until **Next** is tapped
 
@@ -207,11 +210,11 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 - Persistence is **localStorage only**, not Supabase — a deliberate PER-36 deviation from the ticket's own suggested design (which proposed a `profiles.theme_id` column), matching the precedent already set by the font picker.
 
 ### §4 Cards (PER-13)
-- `src/features/cards/` exports `CardTypeA`, `CardTypeB`, `RomajiGrid`, `AnswerFeedback` via the barrel.
+- `src/features/cards/` exports `CardTypeA`, `CardTypeB`, `RomajiGrid`, `AnswerFeedback` via the barrel. `CorrectMark` (internal) is the check badge on the green option.
 - Type A back is a 10×5 grid + lone `n` + backspace + blue checkmark, matching `docs/sounds_options.jpeg` exactly. Romaji uses `'fu'` for ふ (not `'hu'`) — must match `hiragana.ts`.
 - Type B picks 5 distractors via `getDistractors` from `src/lib/constants/distractors.ts` (same-phonetic-family preference).
 - Presentational only — `(card, onAnswer)` in, no Supabase / no FSRS / no data fetching. The session screen wires those.
-- Animations: correct → green flash that **holds** on green; wrong → red flash + horizontal shake that **holds** on red (tapped option) + green (correct option). `onAnswer` fires once the hold begins; the session view (not the card) decides when to actually advance, via a Next button.
+- Animations: correct → green flash that **holds** on green; wrong → red flash + horizontal shake that **holds** on red (tapped option) + green (correct option, with `CorrectMark`; CardTypeB derives every tile from one `selected` state and only the tapped tile reports). `onAnswer` fires once the hold begins; the session view (not the card) decides when to actually advance, via a Next button.
 - Option order: CardTypeB shuffles correct + 5 distractors with `Math.random()` on every mount (not seeded by `card.id`) — the same card shows a different tile layout every time it's presented.
 
 ### §5 Session (PER-14)
@@ -222,7 +225,7 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 - **Learn mode never shows rating buttons.** `TeachingSessionView` auto-rates every correct drill answer `Good` (no user choice) and every wrong one `Again` (unchanged), then shows `NextButton` either way. `RatingButtons.tsx` is not imported here at all.
 - Rating buttons (`RatingButtons.tsx`): Hard (amber, secondary) / **Good (primary, ≥56px, flex-2)** / Easy (blue) — used **only** by `ReviewSessionView`'s correct-answer path (Review All). Its wrong-answer path uses `NextButton` like everywhere else.
 - `NextButton.tsx`: single CTA, styled like `IntroduceCharacter`'s "Got it →" button. Used for: Learn mode (both outcomes), Review All's wrong-answer path, and Infinite Review (both outcomes, see §5.5).
-- **Session-end celebrations (2026-12-16)**: `SessionSummary` is a dispatcher (`mode` `learn`/`review`). `LearnCelebrationSummary` (variant 1a) reuses `AlphabetProgressMap` through its new `tileEffects` prop and the post-save mastery map (`useCharacterMasteryMap`, waits for the refetch, 1.5 s max); `SessionCardView` collects the kana introduced during the lesson (base, plus derived kana for pairs, dakuten included). If none of them is on the hiragana map the plain summary is shown. `ReviewCelebrationSummary` (variant 2b) is used by Review All. Sounds are synthesized in `src/lib/sfx.ts` (Web Audio, lazy context unlocked on the learner's taps, silent failure, `Sons` setting from the store); particles in `src/lib/particles.ts` (canvas, theme tokens only).
+- **Session-end celebrations (2026-12-16)**: `SessionSummary` is a dispatcher (`mode` `learn`/`review`). `LearnCelebrationSummary` (variant 1a) reuses `AlphabetProgressMap` through its new `tileEffects` prop and the post-save mastery map (`useCharacterMasteryMap`, waits for the refetch, 1.5 s max); `SessionCardView` collects the kana introduced during the lesson (base, plus derived kana for pairs, dakuten included). If none of them is on the hiragana map the plain summary is shown. `ReviewCelebrationSummary` (variant 2b) is used by Review All. Sounds are synthesized in `src/lib/sfx.ts` (Web Audio, lazy context unlocked on the learner's taps, silent failure, `Sons` setting from the store; the same setting gates the per-answer kana clip, see §4.5); particles in `src/lib/particles.ts` (canvas, theme tokens only).
 - Summary screen derives counters from session-local state, then "return home" → `/home`.
 - Session-internal state (queue, queue index, daily counters) lives in the Zustand `studySession` + `dailyProgress` slots.
 
@@ -230,7 +233,7 @@ A **secondary, optional** practice mode. Unlike spaced repetition (which surface
 - **Lessons save only when finished (2026-12-15)**: a Learn session is one curriculum group = one lesson. Answers are buffered in memory (FSRS state chained in order per card) and written in one batch when the lesson ends (see DATABASE.md). While saving the screen shows "Salvando lição…"; on failure an error with "Tentar de novo" is shown and nothing is dropped; retries re-send the identical, once-computed payload (idempotent), and leaving from that error screen best-effort deletes any lesson log rows that landed. Leaving mid-lesson saves nothing and the group restarts from zero next time. Exit guard: the in-app "Início" button, router navigation (`useBlocker`) and browser back all open a confirm dialog ("Sair da lição?" / "Continuar lição" / "Sair mesmo assim"); `beforeunload` guards refresh/tab close. The dialog/blocker is active only while drilling or on the save-error screen; while saving only `beforeunload` stays. A requeued wrong answer remounts its card (`requeueCount` in the key). The teaching-plan query is frozen for the lesson (`staleTime: Infinity`, no refetch, `SessionPage` keeps the first plan) so a background refetch cannot unmount it. Legacy partial-group wipe (`isLegacyAbandonedPartial`): fewer than half the base cards seen AND every seen base card has <= 2 reps. No guard once the lesson is saved. Zustand daily counters are incremented only after a successful save. Review sessions still save per card.
 
 ### §4.5 Kana Audio (PER-35)
-- `src/features/cards/utils/speak.ts` exports `playKana(character, romaji)`. Primary path: `new Audio('/audio/kana/${voice}/${romaji}.mp3').play()` (`voice` = store value, `male` or `female`), cancelling any in-flight clip via a module-level ref first (mirrors the old `speechSynthesis.cancel()` behaviour without touching unrelated page speech). On an `error` event or a rejected `play()` promise (e.g. autoplay-blocked, missing file), it falls back to `SpeechSynthesisUtterance` — the same logic the old `speakHiragana` used, now private to this module.
+- `src/features/cards/utils/speak.ts` exports `playKana(character, romaji)`. Primary path: `new Audio('/audio/kana/${voice}/${romaji}.mp3').play()` (`voice` = store value, `male` or `female`), cancelling any in-flight clip via a module-level ref first (mirrors the old `speechSynthesis.cancel()` behaviour without touching unrelated page speech). On an `error` event or a rejected `play()` promise (e.g. autoplay-blocked, missing file), it falls back to `SpeechSynthesisUtterance` — the same logic the old `speakHiragana` used, now private to this module. `playAnswerKana(character, romaji)` is the automatic per-answer clip: a no-op when `sfxEnabled` is false, otherwise `playKana`. It is called synchronously in the tap handler (CardTypeB `handleTap`; CardTypeA via `RomajiGrid`'s `onSelect`) because iOS only allows audio during a user gesture.
 - Clips live in `public/audio/kana/male/*.mp3` and `public/audio/kana/female/*.mp3` (102 files each), plus `public/audio/voice-preview/{male,female}.mp3` (greeting sample used by the Account page via `playVoicePreview`). All are precached by the PWA (recursive `**/*.{...,mp3}` glob in `vite.config.ts`), so both voices work offline.
 - **Generation** (one-time, dev-machine only — not run in CI or at build time): `pnpm generate:audio` runs `scripts/generate-kana-audio.mjs`, which reads `scripts/kana-sounds.json` (the manifest: `{ id, text, script }`, `id` = romaji filename stem) and, for each voice (male = VOICEVOX speaker 13, female = speaker 8) and each entry, calls a local VOICEVOX engine (`http://127.0.0.1:50021`, override with `VOICEVOX_URL`; start it with `docker run -d --name tango-voicevox -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest`) to render a WAV, then `ffmpeg` loudness-normalizes it to MP3. It also renders the two preview greetings. Idempotent — pass `--force` to regenerate.
 - The manifest intentionally covers the **full standard kana inventory** (46 gojūon + 25 dakuten/handakuten + 33 youon = 102 unique romaji), not just the 71 currently-seeded `HIRAGANA` entries — so katakana and youon curriculum additions get audio "for free" without touching this pipeline again. `speak.test.ts`'s "kana audio manifest coverage" test guards that every seeded romaji has a manifest entry.

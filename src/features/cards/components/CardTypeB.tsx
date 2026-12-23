@@ -6,6 +6,9 @@
  * one correct, five distractors from the F6 distractor helper (same phonetic
  * family preferred).
  *
+ * Tapping a tile plays the correct kana's clip (unless "Sons" is off). After a
+ * wrong tap the tapped tile turns red and the correct one green, with a check mark.
+ *
  * PRESENTATIONAL: receives a Card + callbacks, no data fetching, no FSRS.
  */
 
@@ -18,9 +21,10 @@ import { SHOW_MNEMONICS } from '@/lib/constants/features'
 import { getDistractors } from '@/lib/constants/distractors'
 import { HIRAGANA } from '@/lib/constants/hiragana'
 import { AnswerFeedback, type FeedbackState } from './AnswerFeedback'
+import { CorrectMark } from './CorrectMark'
 import { MnemonicViewer } from './MnemonicViewer'
 import { cn } from '@/lib/utils'
-import { playKana } from '../utils/speak'
+import { playAnswerKana, playKana } from '../utils/speak'
 import { t } from '@/lib/constants/strings'
 
 // ---------------------------------------------------------------------------
@@ -81,7 +85,7 @@ function OptionTile({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className="w-full h-full flex items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="relative w-full h-full flex items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <span
           lang="ja"
@@ -89,6 +93,7 @@ function OptionTile({
         >
           {character}
         </span>
+        {feedback === 'correct' && <CorrectMark size="md" />}
       </button>
     </AnswerFeedback>
   )
@@ -99,8 +104,9 @@ function OptionTile({
 // ---------------------------------------------------------------------------
 
 export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBProps) {
-  const [feedback, setFeedback] = useState<Record<string, FeedbackState>>({})
-  const [answered, setAnswered] = useState(false)
+  /** The tapped character; null until answered. All tile feedback derives from it. */
+  const [selected, setSelected] = useState<string | null>(null)
+  const answered = selected !== null
   const [mnemonicOpen, setMnemonicOpen] = useState(false)
 
   // Build the 6-option set: correct + 5 distractors, shuffled.
@@ -134,16 +140,22 @@ export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBPr
   function handleTap(character: string) {
     if (answered) return
 
-    const correct = character === card.character
-    setAnswered(true)
-    setFeedback({ [character]: correct ? 'correct' : 'wrong' })
+    playAnswerKana(card.character, card.romaji)
+    setSelected(character)
+  }
+
+  function feedbackFor(character: string): FeedbackState {
+    if (selected === null) return 'idle'
+    if (character === card.character) return 'correct'
+    return character === selected ? 'wrong' : 'idle'
   }
 
   function handleAnimationComplete(character: string) {
-    if (feedback[character] && feedback[character] !== 'idle') {
+    // Only the tapped tile reports: after a wrong tap the correct tile animates too.
+    if (character === selected) {
       // Feedback colors intentionally stay — the session view controls
       // when this card unmounts (after an explicit "Next" tap).
-      onAnswer(feedback[character] === 'correct')
+      onAnswer(character === card.character)
     }
   }
 
@@ -192,7 +204,7 @@ export function CardTypeB({ card, onAnswer, mnemonicHidden = true }: CardTypeBPr
           <OptionTile
             key={character}
             character={character}
-            feedback={feedback[character] ?? 'idle'}
+            feedback={feedbackFor(character)}
             disabled={answered}
             onClick={() => handleTap(character)}
             onAnimationComplete={() => handleAnimationComplete(character)}

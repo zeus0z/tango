@@ -3,7 +3,8 @@
  *
  * Card face: shows the Japanese character (≥text-8xl, lang="ja").
  * Below it the full romaji sound grid (RomajiGrid) is shown immediately — there
- * is no tap-to-reveal step. Tapping any romaji cell IS the answer.
+ * is no tap-to-reveal step. Tapping any romaji cell IS the answer, and plays the
+ * correct kana's clip (unless "Sons" is off).
  *
  * PRESENTATIONAL: receives a Card + callbacks, no data fetching, no FSRS.
  */
@@ -18,7 +19,7 @@ import { AnswerFeedback, type FeedbackState } from './AnswerFeedback'
 import { MnemonicViewer } from './MnemonicViewer'
 import { RomajiGrid } from './RomajiGrid'
 import { cn } from '@/lib/utils'
-import { playKana } from '../utils/speak'
+import { playAnswerKana, playKana } from '../utils/speak'
 import { t } from '@/lib/constants/strings'
 
 // ---------------------------------------------------------------------------
@@ -113,6 +114,7 @@ export function CardTypeA({ card, onAnswer, mnemonicHidden = true, showPrompt = 
         )}
         <RomajiGrid
           correctRomaji={card.romaji}
+          onSelect={() => playAnswerKana(card.character, card.romaji)}
           onAnswer={handleAnswer}
         />
       </motion.div>

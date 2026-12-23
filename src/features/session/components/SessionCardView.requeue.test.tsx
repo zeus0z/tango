@@ -10,7 +10,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 
 vi.mock('@/lib/supabase', () => ({ supabase: { from: vi.fn() } }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
-vi.mock('@/features/cards/utils/speak', () => ({ playKana: vi.fn() }))
+vi.mock('@/features/cards/utils/speak', () => ({ playKana: vi.fn(), playAnswerKana: vi.fn() }))
 // jsdom never completes the wrong-answer shake animation, so report completion
 // as soon as feedback leaves 'idle'. The real CardTypeA/B logic stays untouched.
 vi.mock('@/features/cards/components/AnswerFeedback', async () => {
@@ -59,9 +59,12 @@ const mk = (id: string, character: string, romaji: string) =>
 const A = mk('c-a', 'あ', 'a')
 const I = mk('c-i', 'い', 'i')
 
-function renderPlan(plan: TeachingItem[]) {
+const renderPlan = (plan: TeachingItem[]) =>
+  renderView(<SessionCardView mode="learn" teachingPlan={plan} userId="u1" />)
+
+function renderView(element: React.ReactElement) {
   const router = createMemoryRouter(
-    [{ path: '/session', element: <SessionCardView mode="learn" teachingPlan={plan} userId="u1" /> }],
+    [{ path: '/session', element }],
     { initialEntries: ['/session'] },
   )
   render(
@@ -118,5 +121,21 @@ describe('wrong-answer requeue with real CardTypeB', () => {
     fireEvent.click(tiles().find((b) => b.textContent?.includes('い'))!) // correct for い
     expect(await screen.findByText('Correto!')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeInTheDocument() // correct → auto-advance, no Next
+  })
+})
+
+describe('wrong-answer requeue in Review All', () => {
+  it('gives a fresh, interactive card when the missed card is the only one left', async () => {
+    vi.useRealTimers()
+    renderView(<SessionCardView mode="review" initialQueue={[A]} userId="u1" newCardIds={new Set()} />)
+
+    const tiles = () => screen.getAllByRole('button').filter((b) => b.querySelector('span[lang="ja"]'))
+    fireEvent.click(tiles().find((b) => !b.textContent?.includes('あ'))!) // wrong
+    fireEvent.click(await screen.findByRole('button', { name: /Próximo/ }))
+
+    // Same card, same index: it must still come back unanswered and tappable.
+    await waitFor(() => expect(screen.queryByText('Opção correta')).not.toBeInTheDocument())
+    fireEvent.click(tiles().find((b) => b.textContent?.includes('あ'))!)
+    expect(await screen.findByRole('button', { name: 'Bom' })).toBeInTheDocument()
   })
 })

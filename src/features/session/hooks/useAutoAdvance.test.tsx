@@ -6,6 +6,11 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('useAutoAdvance', () => {
+  it('waits longer than the longest answer clip, so the next card never cuts it off', () => {
+    // Kana clips are all under 850 ms and start at the tap, before this timer.
+    expect(AUTO_ADVANCE_DELAY_MS).toBeGreaterThanOrEqual(850)
+  })
+
   it('fires once after the delay when active', () => {
     const onAdvance = vi.fn()
     renderHook(() => useAutoAdvance(true, onAdvance))

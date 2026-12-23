@@ -12,16 +12,21 @@
  *  - Row e (index 3): Y col (7) empty, W col (9) empty
  *
  * Interaction model (instant-answer):
- *  - Tapping a cell IS the answer — no confirm step.
+ *  - Tapping a cell IS the answer — no confirm step. `onSelect` fires synchronously
+ *    inside that first tap.
  *  - Correct tap → cell flashes green, then onAnswer(true) fires after ~600ms.
  *  - Wrong tap → tapped cell flashes red, correct cell flashes green
  *    simultaneously, then onAnswer(false) fires after ~600ms.
+ *  - The green cell also carries a check mark (CorrectMark).
+ *  - A correct sound that is not on the chart (dakuten/handakuten, e.g. "ga") is
+ *    shown after the answer as a non-interactive green cell in the bottom row.
  *  - Colors stay on screen (don't revert) — the session view controls when
  *    this card unmounts, after an explicit "Next" tap.
  */
 
 import { useState, useCallback } from 'react'
 import { cn } from '@/lib/utils'
+import { CorrectMark } from './CorrectMark'
 
 // ---------------------------------------------------------------------------
 // Grid data
@@ -46,6 +51,14 @@ const VOWEL_ROWS: Cell[][] = [
 
 type CellFlash = 'idle' | 'correct' | 'wrong'
 
+const CELL_CLASS = cn(
+  'relative flex items-center justify-center',
+  'min-h-[42px] tall:min-h-[48px] w-full rounded-lg',
+  'text-sm font-medium select-none',
+)
+
+const CORRECT_CLASS = 'border-2 border-success-border bg-success/25 text-foreground'
+
 // ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
@@ -66,15 +79,13 @@ function GridKey({ label, flash, disabled, onClick }: GridKeyProps) {
       className={cn(
         // Base layout + keyboard focus ring
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-        'flex items-center justify-center',
-        'min-h-[42px] tall:min-h-[48px] w-full rounded-lg',
-        'text-sm font-medium select-none',
+        CELL_CLASS,
         // Colour transitions
         'transition-colors duration-150',
         // Default colours
         flash === 'idle' && 'border border-border-strong bg-card text-foreground',
         // Flash states
-        flash === 'correct' && 'border-2 border-success-border bg-success/25 text-foreground',
+        flash === 'correct' && CORRECT_CLASS,
         flash === 'wrong'   && 'border-2 border-danger-border bg-danger/25 text-foreground',
         // Active tap feedback (only when idle and interactive)
         flash === 'idle' && !disabled && '[@media(hover:hover)]:hover:border-primary [@media(hover:hover)]:hover:bg-primary/5 active:scale-95 active:border-primary active:bg-primary/10 transition-transform duration-75',
@@ -83,6 +94,7 @@ function GridKey({ label, flash, disabled, onClick }: GridKeyProps) {
       )}
     >
       {label}
+      {flash === 'correct' && <CorrectMark size="sm" />}
     </button>
   )
 }
@@ -96,9 +108,11 @@ interface RomajiGridProps {
   correctRomaji: string
   /** Called with true/false after the flash animation completes (~600ms). */
   onAnswer: (correct: boolean) => void
+  /** Called synchronously inside the first tap (e.g. to start audio). */
+  onSelect?: () => void
 }
 
-export function RomajiGrid({ correctRomaji, onAnswer }: RomajiGridProps) {
+export function RomajiGrid({ correctRomaji, onAnswer, onSelect }: RomajiGridProps) {
   /** Map from romaji → flash state. Empty = all idle. */
   const [flashes, setFlashes] = useState<Record<string, CellFlash>>({})
   const [answered, setAnswered] = useState(false)
@@ -109,6 +123,7 @@ export function RomajiGrid({ correctRomaji, onAnswer }: RomajiGridProps) {
 
       const correct = romaji === correctRomaji
       setAnswered(true)
+      onSelect?.()
 
       if (correct) {
         setFlashes({ [romaji]: 'correct' })
@@ -122,8 +137,11 @@ export function RomajiGrid({ correctRomaji, onAnswer }: RomajiGridProps) {
         onAnswer(correct)
       }, 600)
     },
-    [answered, correctRomaji, onAnswer],
+    [answered, correctRomaji, onAnswer, onSelect],
   )
+
+  const isOnChart = correctRomaji === 'n' || VOWEL_ROWS.some((row) => row.includes(correctRomaji))
+  const showOffChartAnswer = answered && !isOnChart
 
   return (
     <div className="w-full grid grid-cols-10 gap-1 px-1">
@@ -155,10 +173,17 @@ export function RomajiGrid({ correctRomaji, onAnswer }: RomajiGridProps) {
         onClick={() => handleTap('n')}
       />
 
-      {/* Empty spacers — cols 1-9 */}
-      {Array.from({ length: 9 }).map((_, i) => (
-        <div key={`spacer-${i}`} className="min-h-[42px] tall:min-h-[48px]" />
-      ))}
+      {/* Empty spacers — cols 1-9; the second one holds an off-chart correct answer */}
+      {Array.from({ length: 9 }).map((_, i) =>
+        i === 1 && showOffChartAnswer ? (
+          <div key={`spacer-${i}`} className={cn(CELL_CLASS, CORRECT_CLASS)}>
+            {correctRomaji}
+            <CorrectMark size="sm" />
+          </div>
+        ) : (
+          <div key={`spacer-${i}`} className="min-h-[42px] tall:min-h-[48px]" />
+        ),
+      )}
     </div>
   )
 }

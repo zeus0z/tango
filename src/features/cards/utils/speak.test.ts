@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { playKana, playVoicePreview } from './speak'
+import { playAnswerKana, playKana, playVoicePreview } from './speak'
 import { useAppStore } from '@/lib/store'
 import { HIRAGANA } from '@/lib/constants/hiragana'
 import { existsSync } from 'node:fs'
@@ -40,7 +40,26 @@ describe('playKana', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
-    useAppStore.setState({ voice: 'male' })
+    useAppStore.setState({ voice: 'male', sfxEnabled: initialSfxEnabled })
+  })
+
+  const initialSfxEnabled = useAppStore.getState().sfxEnabled
+
+  it('playAnswerKana plays the clip when sounds are on', () => {
+    useAppStore.setState({ sfxEnabled: true })
+    playAnswerKana('か', 'ka')
+    expect(instances[0].src).toBe('/audio/kana/male/ka.mp3')
+    expect(instances[0].play).toHaveBeenCalled()
+  })
+
+  it('playAnswerKana is silent when sounds are off, while playKana still plays', () => {
+    useAppStore.setState({ sfxEnabled: false })
+    playAnswerKana('か', 'ka')
+    expect(instances).toHaveLength(0)
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled()
+
+    playKana('か', 'ka')
+    expect(instances[0].play).toHaveBeenCalled()
   })
 
   it('plays the female folder when the female voice is selected', () => {

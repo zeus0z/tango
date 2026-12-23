@@ -10,6 +10,8 @@
 import { useEffect, useRef } from 'react'
 
 /** How long the correct-answer feedback stays before auto-advancing. */
+// The answer clip starts at the tap, before this timer starts, and every clip is
+// under 0.85 s, so keep this above 850 to never cut it off.
 export const AUTO_ADVANCE_DELAY_MS = 900
 
 export function useAutoAdvance(
